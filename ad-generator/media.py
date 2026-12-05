@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -303,6 +304,40 @@ def normalize_segment(
     return dest
 
 
+def _xfade_pair(left: Path, right: Path, dest: Path, xfade_sec: float) -> Path:
+    """Crossfade exactly two clips. One filter graph of 22 inputs gets killed."""
+    d0 = probe_duration(left)
+    d1 = probe_duration(right)
+    fade = min(xfade_sec, max(0.05, d0 / 2), max(0.05, d1 / 2))
+    offset = max(0.0, d0 - fade)
+    both_audio = has_audio_stream(left) and has_audio_stream(right)
+    if both_audio:
+        filter_complex = (
+            f"[0:v][1:v]xfade=transition=fade:duration={fade:.3f}:offset={offset:.3f}[vout];"
+            f"[0:a][1:a]acrossfade=d={fade:.3f}[aout]"
+        )
+        maps = ["-map", "[vout]", "-map", "[aout]", "-c:a", "aac", "-b:a", "128k"]
+    else:
+        filter_complex = (
+            f"[0:v][1:v]xfade=transition=fade:duration={fade:.3f}:offset={offset:.3f}[vout]"
+        )
+        maps = ["-map", "[vout]", "-an"]
+    timeout = min(3600, max(600, int((d0 + d1) * 12)))
+    run_ffmpeg(
+        [
+            "-i", str(left),
+            "-i", str(right),
+            "-filter_complex", filter_complex,
+            *maps,
+            "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+            "-movflags", "+faststart",
+            str(dest),
+        ],
+        timeout=timeout,
+    )
+    return dest
+
+
 def concat_with_xfade(
     segments: list[Path],
     out_path: Path,
@@ -312,56 +347,41 @@ def concat_with_xfade(
         raise ValueError("No segments to concat")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if len(segments) == 1:
-        out_path.write_bytes(segments[0].read_bytes())
+        if segments[0].resolve() != out_path.resolve():
+            shutil.copyfile(segments[0], out_path)
         return out_path
 
     xfade_sec = max(0.1, min(xfade_sec, 1.5))
-    durations = [probe_duration(s) for s in segments]
-    all_have_audio = all(has_audio_stream(s) for s in segments)
-
-    inputs: list[str] = []
-    for seg in segments:
-        inputs.extend(["-i", str(seg)])
-
-    # Chain xfade for video
-    v_filters: list[str] = []
-    offset = durations[0] - xfade_sec
-    v_prev = "[0:v]"
-    for i in range(1, len(segments)):
-        v_out = f"[vx{i}]" if i < len(segments) - 1 else "[vout]"
-        v_filters.append(
-            f"{v_prev}[{i}:v]xfade=transition=fade:duration={xfade_sec:.3f}:"
-            f"offset={max(0, offset):.3f}{v_out}"
-        )
-        v_prev = v_out
-        if i < len(segments) - 1:
-            offset += durations[i] - xfade_sec
-
-    filter_parts = v_filters
-
-    if all_have_audio:
-        a_filters: list[str] = []
-        a_prev = "[0:a]"
-        for i in range(1, len(segments)):
-            a_out = f"[ax{i}]" if i < len(segments) - 1 else "[aout]"
-            a_filters.append(f"{a_prev}[{i}:a]acrossfade=d={xfade_sec:.3f}{a_out}")
-            a_prev = a_out
-        filter_parts = v_filters + a_filters
-        maps = ["-map", "[vout]", "-map", "[aout]"]
-        audio_codec = ["-c:a", "aac", "-b:a", "128k"]
-    else:
-        maps = ["-map", "[vout]"]
-        audio_codec = ["-an"]
-
-    run_ffmpeg([
-        *inputs,
-        "-filter_complex", ";".join(filter_parts),
-        *maps,
-        "-c:v", "libx264", "-preset", "fast", "-crf", "20",
-        *audio_codec,
-        "-movflags", "+faststart",
-        str(out_path),
-    ])
+    work = out_path.parent / f".xfade-{out_path.stem}"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    try:
+        current = list(segments)
+        pass_i = 0
+        while len(current) > 1:
+            nxt: list[Path] = []
+            pair_i = 0
+            i = 0
+            while i < len(current):
+                if i + 1 >= len(current):
+                    nxt.append(current[i])
+                    break
+                dest = work / f"p{pass_i}_{pair_i:03d}.mp4"
+                log.info(
+                    "xfade_pair pass=%s pair=%s of=%s",
+                    pass_i,
+                    pair_i,
+                    len(current) // 2,
+                )
+                _xfade_pair(current[i], current[i + 1], dest, xfade_sec)
+                nxt.append(dest)
+                pair_i += 1
+                i += 2
+            current = nxt
+            pass_i += 1
+        shutil.copyfile(current[0], out_path)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     return out_path
 
 

@@ -20,6 +20,7 @@ import {
 import type { Metadata } from "next";
 import Filters from "@/components/site/Filters";
 import Pagination from "@/components/site/Pagination";
+import SearchResultsBeacon from "@/components/site/SearchResultsBeacon";
 import StudioHome from "@/components/studio/StudioHome";
 import { listFeaturedStudioTeam } from "@/lib/studio-talent";
 import { STUDIO_SUBCOPY } from "@/lib/studio-copy";
@@ -102,7 +103,7 @@ export default async function HomePage({
     return <StudioHome site={site} base={base} featured={featured} />;
   }
 
-  const [{ videos, totalPages }, popularTags] = await Promise.all([
+  const [{ videos, total, totalPages }, popularTags] = await Promise.all([
     listVideos(siteId, params),
     isSearch ? Promise.resolve([]) : listPopularTags(siteId, 24),
   ]);
@@ -147,7 +148,10 @@ export default async function HomePage({
               className="mb-5"
             />
           )}
-          <VideoGridWithNativeAd videos={videos} site={site} />
+          {isSearch && params.q ? (
+            <SearchResultsBeacon query={params.q} resultCount={total} page={params.page} />
+          ) : null}
+          <VideoGridWithNativeAd videos={videos} site={site} listName={isSearch ? "search" : "home"} />
           <Pagination page={params.page} totalPages={totalPages} />
           {!isSearch && <SiteSeoIntro site={site} />}
         </div>

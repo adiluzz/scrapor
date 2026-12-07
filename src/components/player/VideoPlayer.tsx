@@ -7,7 +7,7 @@ import type Player from "video.js/dist/types/player";
 import Heatmap from "@/components/player/Heatmap";
 import InVideoAd from "@/components/ads/InVideoAd";
 import { CONTENT_STARTED_EVENT, watchCoveringAdOverlay } from "@/lib/exo-click";
-import { trackAdEvent } from "@/lib/ad-events";
+import { trackAdEvent, trackGaEvent } from "@/lib/ad-events";
 import {
   fireImpressions,
   resolveVastAd,
@@ -331,6 +331,10 @@ export default forwardRef(function VideoPlayer(
   const watchedBuckets = useRef<Set<number>>(new Set());
   const lastFlush = useRef(0);
   const viewCounted = useRef(false);
+  const gaPlaySent = useRef(false);
+  const gaProgressSent = useRef(new Set<number>());
+  const gaErrorStages = useRef(new Set<string>());
+  const scrubOriginRef = useRef<number | null>(null);
   const autoLandscapeFullscreen = useRef(false);
   const wasPortraitRef = useRef(true);
   const immersiveActiveRef = useRef(false);
@@ -720,6 +724,7 @@ export default forwardRef(function VideoPlayer(
         e.stopPropagation();
         scrubbing = true;
         setScrubbing(true);
+        noteScrubStart();
         seekFromClientX(e.clientX);
         updatePreview(e.clientX);
       };
@@ -731,6 +736,7 @@ export default forwardRef(function VideoPlayer(
         }
         scrubbing = false;
         setScrubbing(false);
+        commitScrub();
       };
 
       const onMouseLeave = () => {
@@ -744,6 +750,7 @@ export default forwardRef(function VideoPlayer(
         wakeControls();
         scrubbing = true;
         setScrubbing(true);
+        noteScrubStart();
         seekFromClientX(touch.clientX);
         updatePreview(touch.clientX);
       };
@@ -762,6 +769,7 @@ export default forwardRef(function VideoPlayer(
         scrubbing = false;
         setScrubbing(false);
         setPreview(null);
+        commitScrub();
       };
 
       timelineZone.addEventListener("mouseenter", onMouseEnter);
@@ -838,6 +846,12 @@ export default forwardRef(function VideoPlayer(
     player.currentTime(Math.min(dur, Math.max(0, timeSec)));
   }
 
+  function seekFromHeatmap(timeSec: number) {
+    const from = playerRef.current?.currentTime() || 0;
+    seekTo(timeSec);
+    trackContentSeek("heatmap", from, timeSec);
+  }
+
   function skipBy(deltaSec: number) {
     const player = playerRef.current;
     if (!player) return;
@@ -861,13 +875,22 @@ export default forwardRef(function VideoPlayer(
     }, SKIP_FLASH_MS);
   }
 
-  function skipWithFlash(side: "left" | "right") {
+  function skipWithFlash(side: "left" | "right", method: "double_tap" | "keyboard" = "double_tap") {
     const delta = side === "right" ? SKIP_SEC : -SKIP_SEC;
     skipBy(delta);
     showSkipFlash(side, SKIP_SEC);
     const player = playerRef.current;
     player?.userActive(true);
     setControlsVisible(true);
+    if (!adminPreview) {
+      trackGaEvent("video_skip", {
+        video_id: videoId,
+        direction: side === "right" ? "forward" : "back",
+        delta_sec: delta,
+        method,
+        position_sec: Math.round(player?.currentTime() || 0),
+      });
+    }
   }
 
   function handleSideTap(side: "left" | "right") {
@@ -905,6 +928,54 @@ export default forwardRef(function VideoPlayer(
     };
   }, []);
 
+  function contentSnapshot() {
+    const player = playerRef.current;
+    const t = player?.currentTime() || 0;
+    const d = player?.duration();
+    const snap: Record<string, string | number> = {
+      video_id: videoId,
+      position_sec: Math.round(t),
+    };
+    if (d && Number.isFinite(d) && d > 0) {
+      snap.duration_sec = Math.round(d);
+      snap.percent = Math.min(100, Math.floor((t / d) * 100));
+    }
+    return snap;
+  }
+
+  function reportPlaybackError(stage: "hls" | "mp4" | "grant" | "start" | "play") {
+    if (adminPreview || gaErrorStages.current.has(stage)) return;
+    gaErrorStages.current.add(stage);
+    trackGaEvent("playback_error", { video_id: videoId, stage });
+  }
+
+  function trackContentSeek(method: "scrub" | "heatmap", fromSec: number, toSec: number) {
+    if (adminPreview) return;
+    const delta = toSec - fromSec;
+    if (Math.abs(delta) < 1) return;
+    const snap = contentSnapshot();
+    trackGaEvent("video_seek", {
+      video_id: videoId,
+      method,
+      from_sec: Math.round(fromSec),
+      to_sec: Math.round(toSec),
+      delta_sec: Math.round(delta),
+      duration_sec: snap.duration_sec,
+      percent: snap.percent,
+    });
+  }
+
+  function noteScrubStart() {
+    scrubOriginRef.current = playerRef.current?.currentTime() || 0;
+  }
+
+  function commitScrub() {
+    const from = scrubOriginRef.current;
+    scrubOriginRef.current = null;
+    if (from == null) return;
+    trackContentSeek("scrub", from, playerRef.current?.currentTime() || 0);
+  }
+
   function flushWatch(useBeacon = false) {
     const buckets = Array.from(watchedBuckets.current);
     if (buckets.length === 0) return;
@@ -935,6 +1006,16 @@ export default forwardRef(function VideoPlayer(
       }
       if (!adminPreview) {
         watchedBuckets.current.add(Math.floor(t / BUCKET_SEC));
+        const snap = contentSnapshot();
+        const percent = typeof snap.percent === "number" ? snap.percent : null;
+        if (percent != null) {
+          for (const mark of [10, 25, 50, 75, 90]) {
+            if (percent >= mark && !gaProgressSent.current.has(mark)) {
+              gaProgressSent.current.add(mark);
+              trackGaEvent("video_progress", { ...snap, percent: mark });
+            }
+          }
+        }
         const now = Date.now();
         if (now - lastFlush.current > 10_000) {
           lastFlush.current = now;
@@ -948,9 +1029,19 @@ export default forwardRef(function VideoPlayer(
           viewCounted.current = true;
           fetch(`/api/videos/${videoId}/view`, { method: "POST" }).catch(() => {});
         }
+        if (!gaPlaySent.current) {
+          gaPlaySent.current = true;
+          trackGaEvent("video_play", contentSnapshot());
+        }
       });
-      player.on("pause", () => flushWatch());
-      player.on("ended", () => flushWatch());
+      player.on("pause", () => {
+        flushWatch();
+        if (!player.ended()) trackGaEvent("video_pause", contentSnapshot());
+      });
+      player.on("ended", () => {
+        flushWatch();
+        trackGaEvent("video_complete", { ...contentSnapshot(), percent: 100 });
+      });
     }
 
     player.one("loadedmetadata", () => {
@@ -1055,7 +1146,7 @@ export default forwardRef(function VideoPlayer(
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         if (!player || status === "loading" || status === "error" || status === "ad") return;
         e.preventDefault();
-        skipWithFlash(e.key === "ArrowRight" ? "right" : "left");
+        skipWithFlash(e.key === "ArrowRight" ? "right" : "left", "keyboard");
         return;
       }
 
@@ -1079,6 +1170,7 @@ export default forwardRef(function VideoPlayer(
   function attachPlaybackFallback(player: Player, mp4FallbackUrl?: string | null) {
     const onError = () => {
       if (!mp4FallbackUrl) {
+        reportPlaybackError("hls");
         setStatus("error");
         return;
       }
@@ -1087,7 +1179,10 @@ export default forwardRef(function VideoPlayer(
       if (resumeAt > 0) {
         player.one("loadedmetadata", () => player.currentTime(resumeAt));
       }
-      void player.play()?.catch(() => setStatus("error"));
+      void player.play()?.catch(() => {
+        reportPlaybackError("mp4");
+        setStatus("error");
+      });
     };
     if (fallbackHandlerRef.current) player.off("error", fallbackHandlerRef.current);
     fallbackHandlerRef.current = onError;
@@ -1108,10 +1203,13 @@ export default forwardRef(function VideoPlayer(
       player.src({ src: url, type: mimeType || "video/mp4" });
       attachPlaybackFallback(player, mp4FallbackUrl);
       attachContentTracking();
-      await player.play()?.catch(() => {});
+      await player.play()?.catch(() => {
+        reportPlaybackError("play");
+      });
       setStatus("playing");
       window.dispatchEvent(new Event(CONTENT_STARTED_EVENT));
     } catch {
+      reportPlaybackError("grant");
       setStatus("error");
     }
   }
@@ -1184,22 +1282,53 @@ export default forwardRef(function VideoPlayer(
       adVideo.onplaying = () => {
         fire("start");
       };
+      let prerollErrorSent = false;
+      const reportPrerollError = () => {
+        if (prerollErrorSent) return;
+        prerollErrorSent = true;
+        trackGaEvent("preroll_error", { video_id: videoId });
+      };
+      const adTiming = () => {
+        const duration = ad.duration || adVideo.duration || 0;
+        const at = adVideo.currentTime || 0;
+        return {
+          skip_at_sec: Math.round(at),
+          ad_duration_sec: duration > 0 ? Math.round(duration) : undefined,
+          percent: duration > 0 ? Math.min(100, Math.floor((at / duration) * 100)) : undefined,
+        };
+      };
+
       adVideo.onended = () => {
         fire("complete");
-        trackAdEvent("preroll_complete", { video_id: videoId });
+        const timing = adTiming();
+        trackAdEvent("preroll_complete", {
+          video_id: videoId,
+          watched_sec: timing.skip_at_sec,
+          ad_duration_sec: timing.ad_duration_sec,
+          percent: timing.percent ?? 100,
+        });
         finish("complete");
       };
       adVideo.onerror = () => {
         fire("error");
+        reportPrerollError();
         finish("error");
       };
       (adVideo as HTMLVideoElement & { _skip?: () => void })._skip = () => {
         fire("skip");
-        trackAdEvent("preroll_skip", { video_id: videoId });
+        const timing = adTiming();
+        trackAdEvent("preroll_skip", {
+          video_id: videoId,
+          skip_at_sec: timing.skip_at_sec,
+          ad_duration_sec: timing.ad_duration_sec,
+          skip_offset_sec: skipAfter,
+          percent: timing.percent,
+        });
         finish("skip");
       };
       void adVideo.play().catch(() => {
         fire("error");
+        reportPrerollError();
         finish("error");
       });
     });
@@ -1281,6 +1410,7 @@ export default forwardRef(function VideoPlayer(
         await grantAndPlay(data.adSessionId, "noad");
       }
     } catch {
+      reportPlaybackError("start");
       setStatus("error");
     }
   }
@@ -1341,7 +1471,7 @@ export default forwardRef(function VideoPlayer(
             controlsVisible ? "opacity-100" : "opacity-0"
           }`}
         >
-          <Heatmap buckets={heatmap} bucketSec={BUCKET_SEC} onSeek={seekTo} />
+          <Heatmap buckets={heatmap} bucketSec={BUCKET_SEC} onSeek={seekFromHeatmap} />
         </div>
       )}
 

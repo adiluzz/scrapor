@@ -135,7 +135,7 @@ export default async function PornstarPage({
         <Filters />
       </div>
 
-      <VideoGridWithNativeAd videos={videos} site={site} />
+      <VideoGridWithNativeAd videos={videos} site={site} listName="pornstar" />
       <Pagination page={dp.page} totalPages={totalPages} />
     </div>
     </PageWithSidebarAd>

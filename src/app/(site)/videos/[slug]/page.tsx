@@ -300,7 +300,7 @@ export default async function VideoPage({
       {related.length > 0 && (
         <section className="mx-auto w-full">
           <h2 className="mb-3 text-lg font-semibold text-zinc-200">Related videos</h2>
-          <VideoGridWithNativeAd videos={related} site={site} showMid={false} />
+          <VideoGridWithNativeAd videos={related} site={site} showMid={false} listName="related" />
         </section>
       )}
     </div>

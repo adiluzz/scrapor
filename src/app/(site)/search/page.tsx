@@ -12,6 +12,7 @@ import VideoGridWithNativeAd from "@/components/ads/VideoGridWithNativeAd";
 import PageWithSidebarAd from "@/components/ads/PageWithSidebarAd";
 import Filters from "@/components/site/Filters";
 import Pagination from "@/components/site/Pagination";
+import SearchResultsBeacon from "@/components/site/SearchResultsBeacon";
 
 export const dynamic = "force-dynamic";
 
@@ -84,7 +85,10 @@ export default async function SearchPage({
         </h1>
         <Filters defaultSort="featured" />
       </div>
-      <VideoGridWithNativeAd videos={videos} site={site} />
+      {params.q ? (
+        <SearchResultsBeacon query={params.q} resultCount={total} page={params.page} />
+      ) : null}
+      <VideoGridWithNativeAd videos={videos} site={site} listName="search" />
       <Pagination page={params.page} totalPages={totalPages} />
     </>
     </PageWithSidebarAd>

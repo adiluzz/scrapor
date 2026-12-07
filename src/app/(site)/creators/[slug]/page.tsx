@@ -87,7 +87,7 @@ export default async function CreatorPage({
         <Filters />
       </div>
 
-      <VideoGrid videos={videos} />
+      <VideoGrid videos={videos} listName="creator" />
       <Pagination page={dp.page} totalPages={totalPages} />
     </div>
   );

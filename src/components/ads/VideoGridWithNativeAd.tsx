@@ -1,7 +1,7 @@
 "use client";
 
 import AdZone from "@/components/ads/AdZone";
-import VideoGrid from "@/components/site/VideoGrid";
+import VideoGrid, { type VideoListName } from "@/components/site/VideoGrid";
 import type { VideoCardData } from "@/lib/queries";
 
 type SiteAds = {
@@ -49,11 +49,13 @@ export default function VideoGridWithNativeAd({
   videos,
   site,
   showMid = true,
+  listName,
 }: {
   videos: VideoCardData[];
   site: SiteAds;
   /** Related grids already sit beside a sidebar, so they keep the tile only. */
   showMid?: boolean;
+  listName?: VideoListName;
 }) {
   const midZone = showMid ? site.exoZoneMidList : null;
   const showMidRow = Boolean(midZone) && videos.length >= 6;
@@ -80,6 +82,7 @@ export default function VideoGridWithNativeAd({
       juicyTileEnabled={juicyOn}
       midBanner={midBanner}
       midAfterRows={2}
+      listName={listName}
     />
   );
 }

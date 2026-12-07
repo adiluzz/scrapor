@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import TagIcon from "@/components/site/TagIcon";
+import { trackGaEvent } from "@/lib/ad-events";
 import { headerSearchFromUrl } from "@/lib/search-bar-state";
 
 type Suggestion = {
@@ -73,7 +74,19 @@ export default function SearchBar({ initial = "" }: { initial?: string }) {
     setSuggestions([]);
     setActive(-1);
 
+    if (target) {
+      trackGaEvent("suggest_select", {
+        suggestion_type: target.type,
+        search_term: target.label,
+      });
+    }
+
     if (target?.type === "pornstar") {
+      trackGaEvent("pornstar_search", {
+        search_term: target.label,
+        pornstar_slug: target.value,
+        search_type: "pornstar",
+      });
       setValue("");
       router.push(`/pornstars/${target.value}`);
       return;
@@ -86,6 +99,12 @@ export default function SearchBar({ initial = "" }: { initial?: string }) {
 
     const q = resolveQuery(query, target);
     if (!q) return;
+    trackGaEvent("search", { search_term: q, search_type: "query" });
+    void fetch("/api/search/track", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ q }),
+    }).catch(() => {});
     setValue(q);
     router.push(`/search?q=${encodeURIComponent(q)}`);
   }

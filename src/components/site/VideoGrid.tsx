@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { VideoCardData } from "@/lib/queries";
+import { trackGaEvent } from "@/lib/ad-events";
 import VideoCardPreview from "@/components/site/VideoCardPreview";
 import AdTile from "@/components/ads/AdTile";
 import JuicyAdTile from "@/components/ads/JuicyAdTile";
@@ -32,6 +33,7 @@ function Card({
   playing,
   onEnter,
   onLeave,
+  onSelect,
   register,
   href,
   badge,
@@ -40,6 +42,7 @@ function Card({
   playing: boolean;
   onEnter: () => void;
   onLeave: () => void;
+  onSelect?: () => void;
   register: (el: HTMLElement | null) => void;
   href: string;
   badge?: string;
@@ -50,6 +53,7 @@ function Card({
     <Link
       ref={register as never}
       href={href}
+      onClick={onSelect}
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
       className="group flex h-full min-w-[250px] w-full flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 transition-colors hover:border-zinc-600"
@@ -174,6 +178,10 @@ function buildItems({
   return items;
 }
 
+export type VideoListName = "home" | "search" | "pornstar" | "tag" | "creator" | "related";
+
+type PreviewSession = { id: string; started: number; type: "mp4" | "sprite" };
+
 /**
  * Responsive grid. Desktop: hover swaps in muted looping preview clip.
  * Mobile (no hover): an IntersectionObserver plays the single most in-view
@@ -192,6 +200,7 @@ export default function VideoGrid({
   selectedIds,
   onToggleSelect,
   badges,
+  listName,
 }: {
   videos: VideoCardData[];
   hrefPrefix?: string;
@@ -210,6 +219,8 @@ export default function VideoGrid({
   selectedIds?: ReadonlySet<string>;
   onToggleSelect?: (id: string) => void;
   badges?: Record<string, string>;
+  /** Public listing context. Omit on admin grids so clicks and previews are not sent to GA. */
+  listName?: VideoListName;
 }) {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [isTouch, setIsTouch] = useState(false);
@@ -217,10 +228,39 @@ export default function VideoGrid({
   const gridRef = useRef<HTMLDivElement>(null);
   const els = useRef<Map<string, HTMLElement>>(new Map());
   const ratios = useRef<Map<string, number>>(new Map());
+  const previewSession = useRef<PreviewSession | null>(null);
+
+  function stopPreview() {
+    const prev = previewSession.current;
+    if (!prev) return;
+    previewSession.current = null;
+    trackGaEvent("video_preview_stop", {
+      video_id: prev.id,
+      preview_type: prev.type,
+      dwell_ms: Date.now() - prev.started,
+    });
+  }
 
   useEffect(() => {
     setIsTouch(window.matchMedia("(hover: none)").matches);
   }, []);
+
+  useEffect(() => {
+    if (!listName || isTouch) {
+      stopPreview();
+      return;
+    }
+    if (previewSession.current?.id === playingId) return;
+    stopPreview();
+    if (!playingId) return;
+    const v = videos.find((item) => item.id === playingId);
+    if (!v?.preview.previewMp4 && !v?.preview.previewSprite) return;
+    const type: PreviewSession["type"] = v.preview.previewMp4 ? "mp4" : "sprite";
+    previewSession.current = { id: playingId, started: Date.now(), type };
+    trackGaEvent("video_preview_start", { video_id: playingId, preview_type: type });
+  }, [playingId, isTouch, listName, videos]);
+
+  useEffect(() => () => stopPreview(), []);
 
   useLayoutEffect(() => {
     const el = gridRef.current;
@@ -330,6 +370,17 @@ export default function VideoGrid({
               v={v}
               badge={badge}
               href={`${hrefPrefix}/${hrefBy === "id" ? v.id : v.slug}`}
+              onSelect={
+                listName
+                  ? () =>
+                      trackGaEvent("video_select", {
+                        video_id: v.id,
+                        video_slug: v.slug,
+                        list_name: listName,
+                        list_position: videos.findIndex((item) => item.id === v.id) + 1,
+                      })
+                  : undefined
+              }
               playing={playingId === v.id}
               onEnter={() => !isTouch && setPlayingId(v.id)}
               onLeave={() =>

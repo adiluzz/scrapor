@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getAdSession } from "@/lib/ad-session";
-import { allowAdTraffic } from "@/lib/ad-traffic";
+import { allowAdTraffic, isBotUserAgent } from "@/lib/ad-traffic";
+import { logger } from "@/lib/logger";
 import { getClientIp } from "@/lib/media";
 import { getCurrentSite } from "@/lib/site";
 import { headers } from "next/headers";
@@ -40,7 +41,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!primary && !backup) return NextResponse.json({ ad: null });
 
   const [clientIp, h] = await Promise.all([getClientIp(), headers()]);
-  if (!(await allowAdTraffic(clientIp, h.get("user-agent")))) {
+  const userAgent = h.get("user-agent");
+  if (!(await allowAdTraffic(clientIp, userAgent))) {
+    logger.info({ videoId: id, bot: isBotUserAgent(userAgent) }, "vast gated");
     return NextResponse.json({ ad: null });
   }
 

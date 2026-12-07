@@ -91,7 +91,7 @@ export default async function TagPage({
         </h1>
         <Filters />
       </div>
-      <VideoGridWithNativeAd videos={videos} site={site} />
+      <VideoGridWithNativeAd videos={videos} site={site} listName="tag" />
       <Pagination page={dp.page} totalPages={totalPages} />
     </div>
     </PageWithSidebarAd>

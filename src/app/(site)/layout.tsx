@@ -13,6 +13,7 @@ import {
 import Header from "@/components/site/Header";
 import Footer from "@/components/site/Footer";
 import ConsentModeDefault from "@/components/site/ConsentModeDefault";
+import ClientErrorReporter from "@/components/site/ClientErrorReporter";
 import CookieConsent from "@/components/site/CookieConsent";
 import GoogleAnalytics from "@/components/site/GoogleAnalytics";
 import BrandStyle from "@/components/brand/BrandStyle";
@@ -125,6 +126,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           juicyEnabled={site.adsJuicyEnabled}
         />
       )}
+      <ClientErrorReporter />
       <CookieConsent
         siteName={site.name}
         initiallyBlocked={!ageVerified || !analyticsAccepted}

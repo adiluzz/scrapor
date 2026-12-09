@@ -7,6 +7,7 @@ import Logo from "@/components/brand/Logo";
 
 const nav = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/analytics", label: "Analytics" },
   { href: "/admin/websites", label: "Websites" },
   { href: "/admin/scrape-runs", label: "Scrape runs" },
   { href: "/admin/videos", label: "Videos" },

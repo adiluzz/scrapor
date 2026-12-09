@@ -20,6 +20,24 @@ type Storyboard = { sprite: string; cues: StoryboardCue[] } | null;
 
 const BUCKET_SEC = 5;
 const SKIP_SEC = 7;
+const WATCHED_IDS_KEY = "ga_watched_video_ids";
+
+/** True when this tab already played a different video. */
+function playedAnotherVideo(videoId: string) {
+  try {
+    const raw = sessionStorage.getItem(WATCHED_IDS_KEY);
+    const ids = raw ? (JSON.parse(raw) as unknown) : [];
+    const list = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+    const again = list.length > 0 && !list.includes(videoId);
+    if (!list.includes(videoId)) {
+      list.push(videoId);
+      sessionStorage.setItem(WATCHED_IDS_KEY, JSON.stringify(list.slice(-50)));
+    }
+    return again;
+  } catch {
+    return false;
+  }
+}
 const INVIDEO_AD_DELAY_MS = 10_000;
 const VAST_BACKUP_TIMEOUT_MS = 4_000;
 const DOUBLE_TAP_MS = 280;
@@ -1013,6 +1031,7 @@ export default forwardRef(function VideoPlayer(
             if (percent >= mark && !gaProgressSent.current.has(mark)) {
               gaProgressSent.current.add(mark);
               trackGaEvent("video_progress", { ...snap, percent: mark });
+              if (mark === 50) trackGaEvent("video_engaged", snap);
             }
           }
         }
@@ -1031,7 +1050,9 @@ export default forwardRef(function VideoPlayer(
         }
         if (!gaPlaySent.current) {
           gaPlaySent.current = true;
-          trackGaEvent("video_play", contentSnapshot());
+          const snap = contentSnapshot();
+          trackGaEvent("video_play", snap);
+          if (playedAnotherVideo(videoId)) trackGaEvent("video_play_again", snap);
         }
       });
       player.on("pause", () => {

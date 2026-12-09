@@ -18,7 +18,7 @@ const CACHE_HEADER = "public, max-age=3600, s-maxage=21600, stale-while-revalida
  * instead of one giant file. Videos are chunked (1,000 URLs each, stable
  * chunk membership: ordered by createdAt ascending so old chunks never move).
  * Only READY videos with a packaged file are listed. Entries point at the
- * player page, not at a media file.
+ * watch page, a player URL, and a preview content_loc that redirects to CDN.
  */
 export async function GET() {
   const h = await headers();

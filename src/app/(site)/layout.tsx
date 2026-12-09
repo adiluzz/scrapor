@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Cormorant_Garamond, Outfit } from "next/font/google";
 import { getCurrentSite } from "@/lib/site";
 import {
@@ -20,6 +20,7 @@ import BrandStyle from "@/components/brand/BrandStyle";
 import MobileStickyAd from "@/components/ads/MobileStickyAd";
 import { listPopularPornstars, listPopularTags } from "@/lib/popular-links";
 import { siteContactEmail } from "@/lib/legal-contact";
+import { isSearchCrawler } from "@/lib/ad-traffic";
 
 const studioDisplay = Cormorant_Garamond({
   subsets: ["latin"],
@@ -69,9 +70,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [jar, site] = await Promise.all([cookies(), getCurrentSite()]);
+  const [jar, site, h] = await Promise.all([cookies(), getCurrentSite(), headers()]);
   const ageVerified = jar.get("age_verified")?.value === "1";
   const analyticsAccepted = jar.get("cookie_consent")?.value === "analytics";
+  const searchCrawler = isSearchCrawler(h.get("user-agent"));
   // Prefer per-site GA4 id; env is a legacy single-property fallback only.
   const gaId =
     site.gaMeasurementId?.trim() ||
@@ -129,7 +131,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <ClientErrorReporter />
       <CookieConsent
         siteName={site.name}
-        initiallyBlocked={!ageVerified || !analyticsAccepted}
+        initiallyBlocked={!searchCrawler && (!ageVerified || !analyticsAccepted)}
+        suppressForCrawler={searchCrawler}
       />
     </div>
   );

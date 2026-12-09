@@ -21,6 +21,11 @@ type Props = {
    * so the gate is in the first paint and the site is not visible underneath.
    */
   initiallyBlocked?: boolean;
+  /**
+   * Search crawlers (Googlebot, InspectionTool, Bingbot) must see the page,
+   * not the entry dialog. Humans are unchanged.
+   */
+  suppressForCrawler?: boolean;
   /** When true, force the dialog open (footer "Cookie settings"). */
   forceOpen?: boolean;
   onClose?: () => void;
@@ -33,18 +38,25 @@ type Props = {
 export default function CookieConsent({
   siteName,
   initiallyBlocked = false,
+  suppressForCrawler = false,
   forceOpen = false,
   onClose,
 }: Props) {
-  const [visible, setVisible] = useState(initiallyBlocked || forceOpen);
+  const [visible, setVisible] = useState(
+    !suppressForCrawler && (initiallyBlocked || forceOpen)
+  );
 
   const refresh = useCallback(() => {
+    if (suppressForCrawler) {
+      setVisible(false);
+      return;
+    }
     if (forceOpen) {
       setVisible(true);
       return;
     }
     setVisible(!(hasAgeVerifiedCookie() && hasAnalyticsConsent()));
-  }, [forceOpen]);
+  }, [forceOpen, suppressForCrawler]);
 
   useEffect(() => {
     refresh();
@@ -76,7 +88,7 @@ export default function CookieConsent({
     window.location.href = "https://www.google.com";
   }
 
-  if (!visible) return null;
+  if (suppressForCrawler || !visible) return null;
 
   const alreadyAccepted = hasAgeVerifiedCookie() && getCookieConsentChoice() === "analytics";
 

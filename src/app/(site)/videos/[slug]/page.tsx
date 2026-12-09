@@ -20,7 +20,11 @@ import {
   videoPageDescription,
   videoPageTitle,
 } from "@/lib/seo";
-import { publicVideoPlayerUrl, publicVideoThumbnailUrl } from "@/lib/video-sitemap";
+import {
+  publicVideoContentUrl,
+  publicVideoPlayerUrl,
+  publicVideoThumbnailUrl,
+} from "@/lib/video-sitemap";
 import AdZone from "@/components/ads/AdZone";
 import ExoFullscreenOverlay from "@/components/ads/ExoFullscreenOverlay";
 import ExoPopunder from "@/components/ads/ExoPopunder";
@@ -174,6 +178,10 @@ export default async function VideoPage({
           embedUrl:
             !adminPreview && !video.isDeleted && video.status === "READY"
               ? publicVideoPlayerUrl(base, video.id)
+              : null,
+          contentUrl:
+            !adminPreview && !video.isDeleted && video.status === "READY" && video.s3PreviewKey
+              ? publicVideoContentUrl(base, video.id)
               : null,
           uploadDate: (video.sourceUploadDate || video.createdAt).toISOString(),
           durationIso: isoDuration(video.durationSec),

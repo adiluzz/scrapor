@@ -4,8 +4,17 @@ import { join } from "path";
 import { prisma } from "@/lib/db";
 import { getSiteIdForAuth } from "@/lib/site";
 import { isS3Configured } from "@/lib/storage";
+import { mintAssetUrl } from "@/lib/cdn";
 import { guardApiRoute } from "@/lib/admin-guard";
 import { publicOnSite } from "@/lib/publication";
+
+export const dynamic = "force-dynamic";
+
+function cdnRedirect(url: string): NextResponse {
+  const res = NextResponse.redirect(url, 302);
+  res.headers.set("Cache-Control", "no-store");
+  return res;
+}
 
 const DOWNLOADS_DIR = join(process.cwd(), "downloads");
 
@@ -50,8 +59,9 @@ function streamLocalFile(path: string, request: Request): NextResponse {
 }
 
 /**
- * Local-dev hover preview only. Production cards use a signed CloudFront URL,
- * and this route does not proxy S3.
+ * Stable preview URL for video sitemaps (content_loc).
+ * Production redirects to a signed CloudFront preview.mp4. This process does
+ * not stream video bytes. Local dev still reads downloads/ when S3 is off.
  */
 export async function GET(
   request: Request,
@@ -73,16 +83,19 @@ export async function GET(
       status: "READY",
       sites: publicOnSite(siteId),
     },
-    select: { id: true },
+    select: { id: true, siteId: true, s3PreviewKey: true },
   });
   if (!video) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  // Production hover previews are signed CloudFront URLs. Do not proxy the
-  // clip (or a full MP4) through this process.
   if (isS3Configured()) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!video.s3PreviewKey) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    return cdnRedirect(
+      mintAssetUrl({ videoId: video.id, siteId: video.siteId, file: "preview.mp4" })
+    );
   }
 
   const path = join(DOWNLOADS_DIR, id, "preview.mp4");

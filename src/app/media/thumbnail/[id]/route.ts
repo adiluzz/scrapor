@@ -1,19 +1,28 @@
 import { NextResponse } from "next/server";
 import { existsSync, createReadStream, statSync } from "fs";
 import { join } from "path";
-import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { prisma } from "@/lib/db";
 import { getSiteIdForAuth } from "@/lib/site";
-import { isS3Configured, s3, S3_BUCKET, s3Keys } from "@/lib/storage";
+import { isS3Configured } from "@/lib/storage";
+import { mintAssetUrl } from "@/lib/cdn";
 import { guardApiRoute } from "@/lib/admin-guard";
 import { publicOnSite } from "@/lib/publication";
+
+export const dynamic = "force-dynamic";
+
+function cdnRedirect(url: string): NextResponse {
+  const res = NextResponse.redirect(url, 302);
+  res.headers.set("Cache-Control", "no-store");
+  return res;
+}
 
 const DOWNLOADS_DIR = join(process.cwd(), "downloads");
 const EXTENSIONS = ["thumbnail.jpg", "thumbnail.jpeg", "thumbnail.png", "thumbnail.webp"];
 
 /**
- * Public thumbnail endpoint for Google Video Sitemap crawlers.
- * Serves from S3 or local downloads — no IP-bound CDN signatures.
+ * Stable thumbnail URL for sitemaps and Open Graph.
+ * Production redirects to a signed CloudFront image. This process does not
+ * stream image bytes. Local dev still reads downloads/ when S3 is off.
  */
 export async function GET(
   request: Request,
@@ -42,22 +51,12 @@ export async function GET(
   }
 
   if (isS3Configured()) {
-    const key = video.s3ThumbKey || s3Keys.thumb(video.siteId, video.id);
-    try {
-      const obj = await s3.send(new GetObjectCommand({ Bucket: S3_BUCKET, Key: key }));
-      if (!obj.Body) {
-        return NextResponse.json({ error: "Thumbnail missing" }, { status: 404 });
-      }
-      const bytes = await obj.Body.transformToByteArray();
-      return new NextResponse(Buffer.from(bytes), {
-        headers: {
-          "Content-Type": obj.ContentType || "image/jpeg",
-          "Cache-Control": "public, max-age=86400",
-        },
-      });
-    } catch {
+    if (!video.s3ThumbKey) {
       return NextResponse.json({ error: "Thumbnail missing" }, { status: 404 });
     }
+    return cdnRedirect(
+      mintAssetUrl({ videoId: video.id, siteId: video.siteId, file: "thumbnail.jpg" })
+    );
   }
 
   let found: string | null = null;

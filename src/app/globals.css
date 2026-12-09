@@ -420,6 +420,13 @@
   }
 }
 
+/* Before Video.js mounts, give crawlers a real 16:9 player box (SSR <video> + poster). */
+.video-player-root:not(.video-player-live):not(.video-player-immersive) [data-vjs-player] {
+  aspect-ratio: 16 / 9;
+  min-height: 12rem;
+  width: 100%;
+}
+
 /* Desktop: cap player height so video + controls fit a normal viewport.
    Keep selectors simple — Lightning CSS drops rules that use :not(:-webkit-full-screen). */
 @media (min-width: 1024px) {

@@ -25,10 +25,19 @@ export function sitemapVideoDescription(text: string, fallback: string): string 
   return t.length <= 2048 ? t : `${t.slice(0, 2047).trim()}…`;
 }
 
-/** Stable, crawler-friendly thumbnail URL (not IP-bound CDN links). */
+/** Stable, crawler-friendly thumbnail URL. The route 302s to a signed CDN image. */
 export function publicVideoThumbnailUrl(base: string, videoId: string): string {
   return `${base}/media/thumbnail/${videoId}`;
 }
+
+/** Stable preview MP4 URL for video sitemaps. The route 302s to a signed CDN clip. */
+export function publicVideoContentUrl(base: string, videoId: string): string {
+  const root = base.replace(/\/$/, "");
+  return `${root}/media/preview/${encodeURIComponent(videoId)}`;
+}
+
+/** Minimum READY videos before a tag or pornstar URL is listed in the sitemap. */
+export const SITEMAP_MIN_LISTING_VIDEOS = 5;
 
 /**
  * Stable player URL for video sitemaps. Google accepts this instead of a
@@ -60,6 +69,8 @@ export type VideoSitemapEntry = {
   description: string;
   /** Player page for this video. Must differ from pageUrl. Not a media file. */
   playerUrl: string;
+  /** Short preview file. Stable site URL that redirects to CDN — not a full movie. */
+  contentUrl?: string | null;
   durationSec?: number | null;
   /** Real source upload date; omitted from the XML when unknown (never fake it with scrape time). */
   publicationDate?: Date | null;
@@ -83,6 +94,9 @@ export function renderVideoSitemapUrl(entry: VideoSitemapEntry): string {
   lines.push(`      <video:title>${escapeXml(entry.title)}</video:title>`);
   lines.push(`      <video:description>${escapeXml(entry.description)}</video:description>`);
   lines.push(`      <video:player_loc>${escapeXml(entry.playerUrl)}</video:player_loc>`);
+  if (entry.contentUrl) {
+    lines.push(`      <video:content_loc>${escapeXml(entry.contentUrl)}</video:content_loc>`);
+  }
 
   if (
     entry.durationSec &&
@@ -154,8 +168,8 @@ export function renderSitemapIndexXml(
 export const SITEMAP_VIDEO_CHUNK_SIZE = 1000;
 
 /**
- * Sitemap stopped publishing direct media files and now lists a player URL.
- * Older chunks keep this lastmod so Google refetches them once; newer
- * videos still move the newest chunk's lastmod forward.
+ * Bumped when crawler media URLs change. Older chunks keep this lastmod so
+ * Google refetches them once; newer videos still move the newest chunk forward.
+ * 2026-12-09: thumbnail and preview gates redirect to CDN; preview content_loc added.
  */
-export const SITEMAP_MEDIA_REVISION = new Date("2026-11-25T07:00:00.000Z");
+export const SITEMAP_MEDIA_REVISION = new Date("2026-12-09T11:00:00.000Z");

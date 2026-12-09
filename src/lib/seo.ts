@@ -345,6 +345,8 @@ export function videoObjectJsonLd(input: {
   thumbnailUrl?: string | null;
   /** Player page. Not a direct media file — playback bytes come from CloudFront. */
   embedUrl?: string | null;
+  /** Short preview file URL (stable site path that redirects to CDN). */
+  contentUrl?: string | null;
   uploadDate: string;
   durationIso?: string;
   pageUrl: string;
@@ -365,6 +367,7 @@ export function videoObjectJsonLd(input: {
       `Watch ${input.title} on ${input.siteName}.`,
     thumbnailUrl: input.thumbnailUrl || undefined,
     embedUrl: input.embedUrl || undefined,
+    contentUrl: input.contentUrl || undefined,
     uploadDate: input.uploadDate,
     duration: input.durationIso,
     url: input.pageUrl,

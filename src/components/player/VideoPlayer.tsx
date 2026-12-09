@@ -340,6 +340,7 @@ export default forwardRef(function VideoPlayer(
   const trackingAttachedRef = useRef(false);
   const fallbackHandlerRef = useRef<(() => void) | null>(null);
   const [status, setStatus] = useState<"idle" | "ad" | "loading" | "playing" | "error">("idle");
+  const [playerMounted, setPlayerMounted] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [adSkipIn, setAdSkipIn] = useState<number | null>(null);
   const [adCanSkip, setAdCanSkip] = useState(false);
@@ -411,6 +412,8 @@ export default forwardRef(function VideoPlayer(
 
   useEffect(() => {
     if (playerRef.current || !videoRef.current) return;
+    // SSR <video> is for crawlers (sized poster before JS). Video.js owns playback.
+    videoRef.current.querySelector(".video-player-ssr")?.remove();
     const el = document.createElement("video-js");
     el.classList.add("vjs-big-play-centered", "vjs-scrubber-preview");
     videoRef.current.appendChild(el);
@@ -437,6 +440,7 @@ export default forwardRef(function VideoPlayer(
       },
     });
     playerRef.current = player;
+    setPlayerMounted(true);
 
     const playerRoot = rootRef.current;
     const setImmersiveMode = (on: boolean) => {
@@ -478,6 +482,7 @@ export default forwardRef(function VideoPlayer(
       flushWatch(true);
       player.dispose();
       playerRef.current = null;
+      setPlayerMounted(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1482,7 +1487,7 @@ export default forwardRef(function VideoPlayer(
         touchUi ? "video-player-touch" : ""
       } ${landscapeFill ? "video-player-immersive" : ""} ${
         status !== "playing" ? "video-player-preplay" : ""
-      }`}
+      } ${playerMounted ? "video-player-live" : ""}`}
     >
 
       {heatmap.length > 0 && status === "playing" && (
@@ -1504,8 +1509,21 @@ export default forwardRef(function VideoPlayer(
         />
       )}
 
-      <div data-vjs-player className="w-full overflow-hidden rounded-xl border border-zinc-800/80 bg-black shadow-[0_0_0_1px_rgb(var(--brand-rgb)/0.08)]">
-        <div ref={videoRef} className="video-player-vjs-mount w-full h-full" />
+      <div
+        data-vjs-player
+        className="w-full overflow-hidden rounded-xl border border-zinc-800/80 bg-black shadow-[0_0_0_1px_rgb(var(--brand-rgb)/0.08)]"
+      >
+        <div ref={videoRef} className="video-player-vjs-mount relative h-full w-full">
+          <video
+            className="video-player-ssr absolute inset-0 h-full w-full object-contain"
+            poster={poster || undefined}
+            width={1280}
+            height={720}
+            playsInline
+            preload="none"
+            aria-label="Video player"
+          />
+        </div>
       </div>
 
       {status === "playing" && touchUi && (

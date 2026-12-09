@@ -2,15 +2,16 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { getSiteByDomain, normalizeHost } from "@/lib/site";
-import { pornstarHasVideosOnSite } from "@/lib/pornstar-sites";
 import { listStudioTeam } from "@/lib/studio-talent";
 import { videoPageDescription } from "@/lib/seo";
 import {
+  publicVideoContentUrl,
   publicVideoPlayerUrl,
   publicVideoThumbnailUrl,
   renderSitemapXml,
   renderUrlOnlySitemapEntry,
   renderVideoSitemapUrl,
+  SITEMAP_MIN_LISTING_VIDEOS,
   SITEMAP_VIDEO_CHUNK_SIZE,
   sitemapPublishedVideoWhere,
   sitemapVideoDescription,
@@ -69,6 +70,7 @@ async function videosSitemap(base: string, site: Site, chunk: number): Promise<N
       title: true,
       description: true,
       durationSec: true,
+      s3PreviewKey: true,
       sourceUploadDate: true,
       createdAt: true,
       viewCount: true,
@@ -92,6 +94,7 @@ async function videosSitemap(base: string, site: Site, chunk: number): Promise<N
           pageUrl,
           thumbnailUrl: publicVideoThumbnailUrl(base, video.id),
           playerUrl,
+          contentUrl: video.s3PreviewKey ? publicVideoContentUrl(base, video.id) : null,
           title: sitemapVideoTitle(video.title),
           description: sitemapVideoDescription(video.description || "", fallbackDescription),
           durationSec: video.durationSec,
@@ -119,6 +122,10 @@ async function tagsSitemap(base: string, site: Site): Promise<NextResponse> {
         sites: publicOnSite(site.id),
       },
     },
+    _count: { tagId: true },
+    having: {
+      tagId: { _count: { gte: SITEMAP_MIN_LISTING_VIDEOS } },
+    },
   });
   if (grouped.length === 0) return xmlResponse(renderSitemapXml(""));
   const tags = await prisma.tag.findMany({
@@ -132,11 +139,28 @@ async function tagsSitemap(base: string, site: Site): Promise<NextResponse> {
 }
 
 async function pornstarsSitemap(base: string, site: Site): Promise<NextResponse> {
-  const pornstars = await prisma.pornstar.findMany({
-    where: pornstarHasVideosOnSite(site.id),
-    select: { slug: true },
-    distinct: ["slug"],
+  const grouped = await prisma.videoPornstar.groupBy({
+    by: ["pornstarId"],
+    where: {
+      video: {
+        isDeleted: false,
+        status: "READY",
+        sites: publicOnSite(site.id),
+      },
+    },
+    _count: { pornstarId: true },
+    having: {
+      pornstarId: { _count: { gte: SITEMAP_MIN_LISTING_VIDEOS } },
+    },
   });
+  const pornstars =
+    grouped.length === 0
+      ? []
+      : await prisma.pornstar.findMany({
+          where: { id: { in: grouped.map((g) => g.pornstarId) } },
+          select: { slug: true },
+          distinct: ["slug"],
+        });
   return xmlResponse(
     renderSitemapXml(
       pornstars.map((p) => renderUrlOnlySitemapEntry(`${base}/pornstars/${p.slug}`)).join("\n")

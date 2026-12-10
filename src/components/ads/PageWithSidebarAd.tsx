@@ -28,7 +28,7 @@ export default function PageWithSidebarAd({
             insClass={site.exoInsClass}
             juicyFallbackZoneId={site.juicyAdsZoneBanner}
             juicyEnabled={Boolean(site.juicyAdsZoneBanner)}
-            preferJuicy={Boolean(site.juicyAdsZoneBanner)}
+            preferJuicy={false}
             placement="landing_sidebar"
           />
         </div>

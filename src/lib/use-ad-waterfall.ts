@@ -80,6 +80,31 @@ export function useAdWaterfall(
     let cancelled = false;
 
     const run = async () => {
+      // Juicy suspended/invalid zones return a cross-origin "AdServer 404" page that
+      // still looks filled to DOM heuristics. Probe via our server before spending
+      // the slot on that error creative.
+      if (step.kind === "juicy") {
+        try {
+          const q = new URLSearchParams({
+            zone: step.zoneId,
+            referer: typeof location !== "undefined" ? location.origin + "/" : "",
+          });
+          const res = await fetch(`/api/ads/juicy-health?${q}`, { cache: "no-store" });
+          const data = (await res.json()) as { ok?: boolean };
+          if (cancelled) return;
+          if (!data.ok) {
+            if (stepIndex + 1 < steps.length) setStepIndex((i) => i + 1);
+            else {
+              setState("hidden");
+              report("slot_empty");
+            }
+            return;
+          }
+        } catch {
+          /* probe failed — still try the zone */
+        }
+      }
+
       // Juicy loads inside its own frame (see JuicyFrame). Never inject jads.js here.
       if (step.kind === "exo") serveExoAds();
 

@@ -276,8 +276,9 @@ export default async function VideoPage({
                 </p>
               )}
 
+              {/* Mobile: cams under the player. Desktop cams live in the right sidebar. */}
               {site.kind !== "STUDIO" && site.adsCamWidgetEnabled && (
-                <div className="mt-6">
+                <div className="mt-6 lg:hidden">
                   <StripchatWidget
                     widgetId={site.stripchatWidgetId}
                     affiliateUrl={site.stripchatAffiliateUrl}
@@ -290,16 +291,12 @@ export default async function VideoPage({
 
           <aside className="mx-auto w-full max-w-[300px] shrink-0 lg:mx-0 lg:w-[300px]">
             <div className="space-y-5 lg:sticky lg:top-20">
-              {/*
-                Prefer Juicy when a banner zone is configured: Exo banners often
-                no-fill on pisster, while Juicy still serves (same pattern as fbbtube).
-              */}
               <AdZone
                 zoneId={site.exoZoneUnderPlayer}
                 insClass={site.exoInsClass}
                 juicyFallbackZoneId={site.juicyAdsZoneBanner}
                 juicyEnabled={Boolean(site.juicyAdsZoneBanner)}
-                preferJuicy={Boolean(site.juicyAdsZoneBanner)}
+                preferJuicy={false}
                 minHeight={250}
                 placement="video_sidebar"
               />
@@ -311,6 +308,15 @@ export default async function VideoPage({
                   minHeight={250}
                   placement="video_sidebar_home"
                 />
+              ) : null}
+              {site.kind !== "STUDIO" && site.adsCamWidgetEnabled ? (
+                <div className="hidden lg:block">
+                  <StripchatWidget
+                    widgetId={site.stripchatWidgetId}
+                    affiliateUrl={site.stripchatAffiliateUrl}
+                    enabled
+                  />
+                </div>
               ) : null}
             </div>
           </aside>

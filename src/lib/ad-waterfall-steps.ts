@@ -13,20 +13,26 @@ export function buildInVideoAdSteps(opts: {
   const steps: AdWaterfallStep[] = [];
   const insClass = opts.exoInsClass;
 
+  // Juicy invideo creatives are typically 300×100; Exo banner invideo zones are 300×250.
+  const juicyW = opts.invideoWidth ?? 300;
+  const juicyH = opts.invideoHeight ?? 100;
+  const exoW = opts.invideoWidth ?? 300;
+  const exoH = opts.invideoHeight ?? 250;
+
   if (opts.juicyInvideoZoneId) {
     steps.push({
       kind: "juicy",
       zoneId: opts.juicyInvideoZoneId,
-      width: opts.invideoWidth ?? 300,
-      height: opts.invideoHeight ?? 100,
+      width: juicyW,
+      height: juicyH,
     });
   }
   if (opts.exoInvideoZoneId) {
     steps.push({
       kind: "exo",
       zoneId: opts.exoInvideoZoneId,
-      width: opts.invideoWidth ?? 300,
-      height: opts.invideoHeight ?? 100,
+      width: exoW,
+      height: exoH,
       insClass,
     });
   }

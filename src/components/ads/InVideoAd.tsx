@@ -16,8 +16,8 @@ export default function InVideoAd({
   juicyBannerZoneId,
   exoBannerZoneId,
   exoInsClass = EXO_INS_CLASS,
-  width = 300,
-  height = 100,
+  width,
+  height,
   onDismiss,
 }: {
   zoneId?: string | null;
@@ -25,6 +25,7 @@ export default function InVideoAd({
   juicyBannerZoneId?: string | null;
   exoBannerZoneId?: string | null;
   exoInsClass?: string | null;
+  /** Optional override for both networks; omit to keep Juicy 300×100 / Exo 300×250. */
   width?: number;
   height?: number;
   onDismiss: () => void;

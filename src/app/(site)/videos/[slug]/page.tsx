@@ -304,6 +304,13 @@ export default async function VideoPage({
                 zoneId={site.exoZoneUnderPlayer}
                 insClass={site.exoInsClass}
                 juicyFallbackZoneId={site.juicyAdsZoneBanner}
+                exoSecondaryZoneId={
+                  site.exoZoneHome && site.exoZoneHome !== site.exoZoneUnderPlayer
+                    ? site.exoZoneHome
+                    : site.exoZoneMidList && site.exoZoneMidList !== site.exoZoneUnderPlayer
+                      ? site.exoZoneMidList
+                      : null
+                }
                 juicyEnabled={site.adsJuicyEnabled}
                 preferJuicy={site.adsJuicyEnabled}
                 minHeight={250}
@@ -331,6 +338,13 @@ export default async function VideoPage({
                     zoneId={second}
                     insClass={site.exoInsClass}
                     juicyFallbackZoneId={site.adsJuicyEnabled ? site.juicyAdsZoneMid : null}
+                    exoSecondaryZoneId={
+                      site.exoZoneHome &&
+                      site.exoZoneHome !== second &&
+                      site.exoZoneHome !== site.exoZoneUnderPlayer
+                        ? site.exoZoneHome
+                        : null
+                    }
                     juicyEnabled={site.adsJuicyEnabled}
                     preferJuicy={site.adsJuicyEnabled}
                     minHeight={250}

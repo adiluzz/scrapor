@@ -164,8 +164,13 @@ export default async function VideoPage({
             insClass={site.exoInsClass}
           />
           <FloatingCornerAd
-            zoneId={site.juicyAdsZoneVidfloat}
-            enabled={site.adsJuicyEnabled}
+            zoneId={site.adsJuicyEnabled ? site.juicyAdsZoneVidfloat : null}
+            enabled={
+              site.adsJuicyEnabled ||
+              Boolean(site.exoZoneHome || site.exoZoneUnderPlayer)
+            }
+            exoFallbackZoneId={site.exoZoneHome ?? site.exoZoneUnderPlayer}
+            juicyBannerZoneId={site.adsJuicyEnabled ? site.juicyAdsZoneBanner : null}
             exoInsClass={site.exoInsClass}
           />
         </>
@@ -219,6 +224,9 @@ export default async function VideoPage({
               heatmap={heatmap}
               invideoZoneId={site.adsJuicyEnabled && !adminPreview ? site.juicyAdsZoneInvideo : null}
               invideoExoFallbackZoneId={!adminPreview ? site.exoZoneInvideo : null}
+              invideoExoBannerZoneId={
+                !adminPreview ? site.exoZoneUnderPlayer ?? site.exoZoneHome : null
+              }
               invideoExoInsClass={site.exoInsClass}
             />
 
@@ -291,24 +299,16 @@ export default async function VideoPage({
 
           <aside className="mx-auto w-full max-w-[300px] shrink-0 lg:mx-0 lg:w-[300px]">
             <div className="space-y-5 lg:sticky lg:top-20">
+              {/* Match fbbtube stack with Exo when Juicy is unavailable: banner → cams → banner. */}
               <AdZone
                 zoneId={site.exoZoneUnderPlayer}
                 insClass={site.exoInsClass}
                 juicyFallbackZoneId={site.juicyAdsZoneBanner}
-                juicyEnabled={Boolean(site.juicyAdsZoneBanner)}
-                preferJuicy={false}
+                juicyEnabled={site.adsJuicyEnabled}
+                preferJuicy={site.adsJuicyEnabled}
                 minHeight={250}
                 placement="video_sidebar"
               />
-              {site.exoZoneHome && site.exoZoneHome !== site.exoZoneUnderPlayer ? (
-                <AdZone
-                  zoneId={site.exoZoneHome}
-                  insClass={site.exoInsClass}
-                  juicyEnabled={false}
-                  minHeight={250}
-                  placement="video_sidebar_home"
-                />
-              ) : null}
               {site.kind !== "STUDIO" && site.adsCamWidgetEnabled ? (
                 <div className="hidden lg:block">
                   <StripchatWidget
@@ -318,6 +318,26 @@ export default async function VideoPage({
                   />
                 </div>
               ) : null}
+              {(() => {
+                const second =
+                  site.exoZoneMidList && site.exoZoneMidList !== site.exoZoneUnderPlayer
+                    ? site.exoZoneMidList
+                    : site.exoZoneHome && site.exoZoneHome !== site.exoZoneUnderPlayer
+                      ? site.exoZoneHome
+                      : null;
+                if (!second) return null;
+                return (
+                  <AdZone
+                    zoneId={second}
+                    insClass={site.exoInsClass}
+                    juicyFallbackZoneId={site.adsJuicyEnabled ? site.juicyAdsZoneMid : null}
+                    juicyEnabled={site.adsJuicyEnabled}
+                    preferJuicy={site.adsJuicyEnabled}
+                    minHeight={250}
+                    placement="video_sidebar_second"
+                  />
+                );
+              })()}
             </div>
           </aside>
         </div>

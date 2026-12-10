@@ -53,7 +53,7 @@ export default function FloatingCornerAd({
       className={
         filled
           ? "fixed bottom-4 right-4 z-40 hidden lg:block"
-          : "pointer-events-none fixed -left-[9999px] top-0 opacity-0"
+          : "pointer-events-none fixed bottom-4 right-4 z-40 hidden opacity-0 lg:block"
       }
       aria-hidden={!filled}
     >

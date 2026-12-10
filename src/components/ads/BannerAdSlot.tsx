@@ -56,16 +56,15 @@ export default function BannerAdSlot({
 
   if (steps.length === 0 || hidden) return null;
 
-  // Keep real width/height while probing fill. Collapsing to h-0 makes Exo
-  // iframes measure 0×0 (often 100% of parent), so the waterfall always
-  // thinks the slot is empty and the desktop sidebar stays blank.
+  const reserveH = Math.max(height, minHeight);
+
+  // Stay in normal document flow while probing. Off-screen / h-0 hosts make
+  // Exo treat the unit as non-viewable (no-fill), then the waterfall hides the
+  // whole desktop sidebar. Opacity-0 keeps layout + viewability intact.
   return (
     <div
-      className={
-        filled
-          ? `ad-slot ${className}`
-          : `pointer-events-none fixed -left-[9999px] top-0 opacity-0 ${className}`
-      }
+      className={filled ? `ad-slot ${className}` : `pointer-events-none opacity-0 ${className}`}
+      style={filled ? undefined : { width, minHeight: reserveH }}
       aria-hidden={!filled}
     >
       {filled && label && (

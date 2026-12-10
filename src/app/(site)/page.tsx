@@ -124,7 +124,8 @@ export default async function HomePage({
               zoneId={site.exoZoneHome ?? undefined}
               insClass={site.exoInsClass}
               juicyFallbackZoneId={site.juicyAdsZoneBanner}
-              juicyEnabled={site.adsJuicyEnabled}
+              juicyEnabled={Boolean(site.juicyAdsZoneBanner)}
+              preferJuicy={Boolean(site.juicyAdsZoneBanner)}
               placement="home_sidebar"
             />
           </div>

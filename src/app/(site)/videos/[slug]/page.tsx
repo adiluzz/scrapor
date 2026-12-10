@@ -290,16 +290,19 @@ export default async function VideoPage({
 
           <aside className="mx-auto w-full max-w-[300px] shrink-0 lg:mx-0 lg:w-[300px]">
             <div className="space-y-5 lg:sticky lg:top-20">
+              {/*
+                Prefer Juicy when a banner zone is configured: Exo banners often
+                no-fill on pisster, while Juicy still serves (same pattern as fbbtube).
+              */}
               <AdZone
                 zoneId={site.exoZoneUnderPlayer}
                 insClass={site.exoInsClass}
                 juicyFallbackZoneId={site.juicyAdsZoneBanner}
-                juicyEnabled={site.adsJuicyEnabled}
-                preferJuicy={site.adsJuicyEnabled}
+                juicyEnabled={Boolean(site.juicyAdsZoneBanner)}
+                preferJuicy={Boolean(site.juicyAdsZoneBanner)}
                 minHeight={250}
                 placement="video_sidebar"
               />
-              {/* Second stacked banner — own zone so a home fill is not lost as a tertiary waterfall step. */}
               {site.exoZoneHome && site.exoZoneHome !== site.exoZoneUnderPlayer ? (
                 <AdZone
                   zoneId={site.exoZoneHome}

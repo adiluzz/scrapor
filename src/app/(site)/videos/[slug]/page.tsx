@@ -294,12 +294,21 @@ export default async function VideoPage({
                 zoneId={site.exoZoneUnderPlayer}
                 insClass={site.exoInsClass}
                 juicyFallbackZoneId={site.juicyAdsZoneBanner}
-                exoSecondaryZoneId={site.exoZoneHome}
                 juicyEnabled={site.adsJuicyEnabled}
                 preferJuicy={site.adsJuicyEnabled}
                 minHeight={250}
                 placement="video_sidebar"
               />
+              {/* Second stacked banner — own zone so a home fill is not lost as a tertiary waterfall step. */}
+              {site.exoZoneHome && site.exoZoneHome !== site.exoZoneUnderPlayer ? (
+                <AdZone
+                  zoneId={site.exoZoneHome}
+                  insClass={site.exoInsClass}
+                  juicyEnabled={false}
+                  minHeight={250}
+                  placement="video_sidebar_home"
+                />
+              ) : null}
             </div>
           </aside>
         </div>

@@ -10,10 +10,17 @@ function isBlankIframe(src: string): boolean {
 export function hasVisibleAdCreative(el: HTMLElement): boolean {
   for (const iframe of el.querySelectorAll("iframe")) {
     const rect = iframe.getBoundingClientRect();
+    if (rect.width < MIN_CREATIVE_PX || rect.height < MIN_CREATIVE_PX) continue;
     const src = iframe.src || iframe.getAttribute("src") || "";
-    if (rect.width >= MIN_CREATIVE_PX && rect.height >= MIN_CREATIVE_PX && !isBlankIframe(src)) {
-      return true;
+    if (!isBlankIframe(src)) return true;
+    // Exo often mounts a sized about:blank frame and document.writes the creative.
+    try {
+      const body = iframe.contentDocument?.body;
+      if (body && body.childElementCount > 0) return true;
+    } catch {
+      /* cross-origin — sized frame still counts once Exo marked the slot */
     }
+    if (iframe.getAttribute("data-src") || iframe.getAttribute("srcdoc")) return true;
   }
 
   for (const img of el.querySelectorAll("img")) {

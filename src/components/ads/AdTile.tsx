@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import InGridAdShell from "@/components/ads/InGridAdShell";
 import JuicyFrame from "@/components/ads/JuicyFrame";
-import { EXO_INS_CLASS, serveExoAds } from "@/lib/exo-click";
+import { EXO_ZONE_TYPE, exoInsClassFor, serveExoAds } from "@/lib/exo-click";
 import { watchAdFill } from "@/lib/ad-fill";
 import { trackAdEvent } from "@/lib/ad-events";
 import { adZoneKey, claimZone, releaseZone } from "@/lib/ad-zone-claim";
@@ -14,7 +14,9 @@ import { juicyFillRoot } from "@/lib/juicy-ads";
  */
 export default function AdTile({
   zoneId,
-  insClass = EXO_INS_CLASS,
+  insClass,
+  /** Exo zone type digit embedded in the `<ins>` class. Grid multi-format must be 38. */
+  exoZoneType = EXO_ZONE_TYPE.MULTI_FORMAT,
   width = 300,
   height = 250,
   juicyFallbackZoneId,
@@ -23,13 +25,14 @@ export default function AdTile({
 }: {
   zoneId?: string | null;
   insClass?: string | null;
+  exoZoneType?: number;
   width?: number;
   height?: number;
   juicyFallbackZoneId?: string | null;
   juicyEnabled?: boolean;
   placement?: string;
 }) {
-  const resolvedClass = insClass || EXO_INS_CLASS;
+  const resolvedClass = exoInsClassFor(exoZoneType, insClass);
   const mediaRef = useRef<HTMLDivElement>(null);
   const exoRef = useRef<HTMLModElement>(null);
   const juicyRef = useRef<HTMLIFrameElement>(null);

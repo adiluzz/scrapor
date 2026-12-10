@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import InGridAdShell from "@/components/ads/InGridAdShell";
 import JuicyFrame from "@/components/ads/JuicyFrame";
-import { EXO_INS_CLASS, serveExoAds } from "@/lib/exo-click";
+import { EXO_ZONE_TYPE, exoInsClassFor, serveExoAds } from "@/lib/exo-click";
 import { watchAdFill } from "@/lib/ad-fill";
 import { trackAdEvent } from "@/lib/ad-events";
 import { adZoneKey, claimZone, releaseZone } from "@/lib/ad-zone-claim";
@@ -18,7 +18,8 @@ export default function JuicyAdTile({
   width = 300,
   height = 250,
   exoFallbackZoneId,
-  exoInsClass = EXO_INS_CLASS,
+  exoInsClass,
+  exoZoneType = EXO_ZONE_TYPE.MULTI_FORMAT,
   placement = "grid_tile",
 }: {
   zoneId?: string | null;
@@ -27,6 +28,7 @@ export default function JuicyAdTile({
   height?: number;
   exoFallbackZoneId?: string | null;
   exoInsClass?: string | null;
+  exoZoneType?: number;
   placement?: string;
 }) {
   const mediaRef = useRef<HTMLDivElement>(null);
@@ -112,7 +114,7 @@ export default function JuicyAdTile({
   if (!enabled || (!zoneId && !hasExoFallback)) return null;
   if (mode === "hidden") return null;
 
-  const resolvedClass = exoInsClass || EXO_INS_CLASS;
+  const resolvedClass = exoInsClassFor(exoZoneType, exoInsClass);
 
   return (
     <InGridAdShell>

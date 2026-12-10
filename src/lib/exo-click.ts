@@ -15,6 +15,8 @@ export const EXO_ZONE_TYPE = {
   POPUNDER: 3,
   MOBILE_FULLPAGE: 33,
   DESKTOP_FULLPAGE: 35,
+  /** Multi-Format (banner/native combinations). Must not use the banner `…2` class. */
+  MULTI_FORMAT: 38,
 } as const;
 
 /** CDNs needed so FPI / popunder can be requested (magsrv alone lacks those types). */

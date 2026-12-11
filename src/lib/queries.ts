@@ -5,7 +5,8 @@ import { thumbUrl, gridCardPreview } from "@/lib/media";
 import type { VideoCardPreviewData } from "@/components/site/VideoCardPreview";
 import { formatDuration } from "@/lib/videos";
 
-export const PAGE_SIZE = 24;
+/** Listing page size. 23 + 2 in-grid ad tiles = 25 cells → complete rows at 5 columns. */
+export const PAGE_SIZE = 23;
 
 export type SortKey = "newest" | "oldest" | "popular" | "featured";
 

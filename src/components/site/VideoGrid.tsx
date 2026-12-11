@@ -12,6 +12,8 @@ import type { VideoCardData } from "@/lib/queries";
 import { trackGaEvent } from "@/lib/ad-events";
 import VideoCardPreview from "@/components/site/VideoCardPreview";
 import AdTile from "@/components/ads/AdTile";
+import HouseAdPlaceholder from "@/components/ads/HouseAdPlaceholder";
+import InGridAdShell from "@/components/ads/InGridAdShell";
 import JuicyAdTile from "@/components/ads/JuicyAdTile";
 
 const CARD_MIN = 250;
@@ -102,6 +104,7 @@ type Item =
   | { kind: "exo"; slot: AdSlot }
   | { kind: "exo2"; slot: AdSlot }
   | { kind: "juicy"; slot: AdSlot }
+  | { kind: "house"; slot: number }
   | { kind: "mid" };
 
 /**
@@ -181,7 +184,17 @@ function buildItems({
   }
 
   while (vi < videos.length) {
-    pushVideos(videos.length - vi);
+    const left = videos.length - vi;
+    if (left >= cols) {
+      pushVideos(cols);
+      continue;
+    }
+    // Complete the last row with house tiles so nothing drops alone.
+    pushVideos(left);
+    for (let pad = 0; pad < cols - left; pad++) {
+      items.push({ kind: "house", slot: pad });
+    }
+    break;
   }
 
   return items;
@@ -382,6 +395,15 @@ export default function VideoGrid({
               kadamEnabled={kadamEnabled}
               brand={adBrand}
             />
+          );
+        }
+        if (item.kind === "house") {
+          return (
+            <InGridAdShell key={`house-pad-${item.slot}`}>
+              <div className="absolute inset-0">
+                <HouseAdPlaceholder brand={adBrand} variant="tile" />
+              </div>
+            </InGridAdShell>
           );
         }
         const v = item.v;

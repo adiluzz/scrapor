@@ -197,6 +197,7 @@ export default function VideoGrid({
   adTileInsClass,
   juicyTileZoneId,
   juicyTileEnabled = true,
+  juicyExoFallbackZoneId,
   adBrand = null,
   midBanner = null,
   midAfterRows = 2,
@@ -215,6 +216,8 @@ export default function VideoGrid({
   adTilePositions?: number[];
   juicyTileZoneId?: string | null;
   juicyTileEnabled?: boolean;
+  /** Exo zone used when the Juicy in-grid tile has no fill (prefer distinct from adTileZoneId). */
+  juicyExoFallbackZoneId?: string | null;
   /** @deprecated ignored — placement is column-aligned */
   juicyTilePositions?: number[];
   adBrand?: { name: string; logoKey?: string | null; primaryColor?: string | null } | null;
@@ -350,7 +353,7 @@ export default function VideoGrid({
               key={`juicy-${item.slot}`}
               zoneId={juicyTileZoneId}
               enabled={juicyTileEnabled}
-              exoFallbackZoneId={adTileZoneId}
+              exoFallbackZoneId={juicyExoFallbackZoneId || adTileZoneId}
               exoInsClass={adTileInsClass}
               brand={adBrand}
             />

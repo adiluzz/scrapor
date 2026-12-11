@@ -19,6 +19,7 @@ type AdsFields = {
   exoZoneVideoFullscreen: string | null;
   exoZoneMobileFullscreen: string | null;
   exoZoneGridNative: string | null;
+  exoZoneGridNative2: string | null;
   exoZoneMobileSticky: string | null;
   exoZonePopunder: string | null;
   exoZoneMidList: string | null;
@@ -66,6 +67,7 @@ export default function WebsiteAdsForm({
     exoZoneVideoFullscreen: initial.exoZoneVideoFullscreen || "",
     exoZoneMobileFullscreen: initial.exoZoneMobileFullscreen || "",
     exoZoneGridNative: initial.exoZoneGridNative || "",
+    exoZoneGridNative2: initial.exoZoneGridNative2 || "",
     exoZoneMobileSticky: initial.exoZoneMobileSticky || "",
     exoZonePopunder: initial.exoZonePopunder || "",
     exoZoneMidList: initial.exoZoneMidList || "",
@@ -122,6 +124,7 @@ export default function WebsiteAdsForm({
           exoZoneVideoFullscreen: empty(form.exoZoneVideoFullscreen),
           exoZoneMobileFullscreen: empty(form.exoZoneMobileFullscreen),
           exoZoneGridNative: empty(form.exoZoneGridNative),
+          exoZoneGridNative2: empty(form.exoZoneGridNative2),
           exoZoneMobileSticky: empty(form.exoZoneMobileSticky),
           exoZonePopunder: empty(form.exoZonePopunder),
           exoZoneMidList: empty(form.exoZoneMidList),
@@ -254,6 +257,10 @@ export default function WebsiteAdsForm({
             ["exoZoneVideoFullscreen", "Desktop fullpage interstitial"],
             ["exoZoneMobileFullscreen", "Mobile fullpage interstitial (phone only)"],
             ["exoZoneGridNative", "In-grid Multi-Format (type 38; class is set automatically)"],
+            [
+              "exoZoneGridNative2",
+              "In-grid Exo backup (Juicy tile fallback — distinct Multi-Format / 300×250 ID)",
+            ],
             ["exoZoneMidList", "Mid-feed 300×250 (mobile / fallback)"],
             ["exoZoneMidLeaderboard", "Mid-feed leaderboard 728×90 (md+ desktop; optional)"],
             ["exoZoneInvideo", "In-video Exo zone (only used when set; does not reuse the sidebar)"],

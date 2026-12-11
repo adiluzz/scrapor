@@ -30,7 +30,8 @@ Admin field names must match exactly:
 | `exoZoneHome` | ExoClick | Banner **300×250** — home (desktop sidebar + mobile top) |
 | `exoZoneUnderPlayer` | ExoClick | Banner **300×250** — under player |
 | `exoZoneVideoFullscreen` | ExoClick | Fullpage Interstitial (1/session in code) |
-| `exoZoneGridNative` | ExoClick | **Multi-Format (type 38)** or 300×250 Banner — in-grid tiles |
+| `exoZoneGridNative` | ExoClick | **Multi-Format (type 38)** or 300×250 Banner — post-mid in-grid tile |
+| `exoZoneGridNative2` | ExoClick | Distinct MF / 300×250 — Juicy pre-mid tile Exo fallback (required for both tiles to fill) |
 | `exoZoneMidList` | ExoClick | Banner **300×250** — mid-feed mobile |
 | `exoZoneMidLeaderboard` | ExoClick | Banner **728×90** — mid-feed md+ (optional; else midList reused) |
 | `exoZoneMobileSticky` | ExoClick | Mobile Banner **320×50** |
@@ -64,6 +65,7 @@ Admin field names must match exactly:
 4. Create **`{site}-mid-728x90`** as Banner **728×90** → paste into **Mid-feed leaderboard**.
 5. Confirm **`exoZoneMidList`** is Banner **300×250** (not Native-text).
 6. Confirm **`exoZoneGridNative`** is **Multi-Format (type 38)** or 300×250 Banner.
+6b. Create a **second** MF / 300×250 (`{site}-in-feed-2`) → **`exoZoneGridNative2`** for Juicy tile Exo fallback (do not reuse the first grid zone ID).
 7. Confirm **`exoZoneMobileSticky`** is **Mobile Banner 320×50**.
 8. For VAST: create a Video zone → copy the VAST URL into `vastTagUrl`.
 9. Fullpage Interstitial zones must be assigned to the matching Site / domain or Exo marks them `domain-restricted`.

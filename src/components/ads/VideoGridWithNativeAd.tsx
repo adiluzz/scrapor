@@ -11,6 +11,8 @@ type SiteAds = {
   primaryColor?: string | null;
   exoInsClass?: string | null;
   exoZoneGridNative?: string | null;
+  /** Distinct Exo MF / 300×250 used when the Juicy in-grid tile has no fill. */
+  exoZoneGridNative2?: string | null;
   exoZoneMidList?: string | null;
   exoZoneMidLeaderboard?: string | null;
   exoZoneUnderPlayer?: string | null;
@@ -135,6 +137,8 @@ export default function VideoGridWithNativeAd({
   const kadamOn = Boolean(site.adsKadamEnabled);
   const juicyTileZone = site.juicyAdsZoneNative;
   const tileZone = site.exoZoneGridNative;
+  /** Prefer a dedicated Exo ID so Juicy→Exo fallback does not collide with the post-mid Exo tile claim. */
+  const juicyExoFallbackZone = site.exoZoneGridNative2 || site.exoZoneGridNative;
   const brand = siteBrand(site);
 
   const midBanner =
@@ -162,6 +166,7 @@ export default function VideoGridWithNativeAd({
       adTileInsClass={site.exoInsClass}
       juicyTileZoneId={juicyTileZone}
       juicyTileEnabled={juicyOn}
+      juicyExoFallbackZoneId={juicyExoFallbackZone}
       adBrand={brand}
       midBanner={midBanner}
       midAfterRows={2}

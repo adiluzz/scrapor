@@ -39,6 +39,7 @@ export default async function WebsiteAdsPage({ params }: { params: Promise<{ id:
           exoZoneVideoFullscreen: site.exoZoneVideoFullscreen,
           exoZoneMobileFullscreen: site.exoZoneMobileFullscreen,
           exoZoneGridNative: site.exoZoneGridNative,
+          exoZoneGridNative2: site.exoZoneGridNative2,
           exoZoneMobileSticky: site.exoZoneMobileSticky,
           exoZonePopunder: site.exoZonePopunder,
           exoZoneMidList: site.exoZoneMidList,

@@ -75,6 +75,7 @@ const patchSchema = z.object({
   exoZoneVideoFullscreen: z.string().max(120).nullable().optional(),
   exoZoneMobileFullscreen: z.string().max(120).nullable().optional(),
   exoZoneGridNative: z.string().max(120).nullable().optional(),
+  exoZoneGridNative2: z.string().max(120).nullable().optional(),
   exoZoneMobileSticky: z.string().max(120).nullable().optional(),
   exoZonePopunder: z.string().max(120).nullable().optional(),
   exoZoneMidList: z.string().max(120).nullable().optional(),
@@ -214,6 +215,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       exoZoneMobileFullscreen:
         d.exoZoneMobileFullscreen === undefined ? undefined : d.exoZoneMobileFullscreen,
       exoZoneGridNative: d.exoZoneGridNative === undefined ? undefined : d.exoZoneGridNative,
+      exoZoneGridNative2: d.exoZoneGridNative2 === undefined ? undefined : d.exoZoneGridNative2,
       exoZoneMobileSticky: d.exoZoneMobileSticky === undefined ? undefined : d.exoZoneMobileSticky,
       exoZonePopunder: d.exoZonePopunder === undefined ? undefined : d.exoZonePopunder,
       exoZoneMidList: d.exoZoneMidList === undefined ? undefined : d.exoZoneMidList,

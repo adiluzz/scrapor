@@ -77,6 +77,8 @@ model Site {
   /// Exo mobile fullpage interstitial. Embed uses zone type 33, desktop field stays type 35.
   exoZoneMobileFullscreen String?
   exoZoneGridNative       String?
+  /// Second Exo Multi-Format / 300×250 for Juicy in-grid tile fallback (must differ from exoZoneGridNative).
+  exoZoneGridNative2      String?
   exoZoneMobileSticky     String?
   exoZonePopunder         String?
   exoZoneMidList          String?

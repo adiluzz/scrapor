@@ -103,6 +103,9 @@ class ProcessOutcome(NamedTuple):
 
 
 def _apply_process_outcome(conn, run_id, video, source_site, po: ProcessOutcome, record_fn):
+    if po.result == "new":
+        # A prior FAILED/SKIPPED row for this URL must not linger in the UI.
+        db.delete_run_outcome_url(conn, run_id, video.get("url") or "")
     record_fn(po.result)
     if po.result != "new":
         db.record_run_outcome(
@@ -1689,7 +1692,11 @@ def _normalize_candidate(c: dict) -> dict:
 
 
 def _process_selected(conn, run, candidates, totals) -> str:
-    """Download admin-selected candidates from an interactive scrape run."""
+    """Download admin-selected candidates from an interactive scrape run.
+
+    Re-tries every selected URL that is not already in the catalog. Prior FAILED
+    outcomes are retried; successful catalog hits are skipped.
+    """
     run_id = run["id"]
     by_source: dict[str, list] = {}
     for c in candidates:
@@ -1698,6 +1705,9 @@ def _process_selected(conn, run, candidates, totals) -> str:
 
     seen: set[str] = set()
     stopped = False
+    # Authoritative counters from DB so resume does not double-count.
+    totals.clear()
+    totals.update(db.load_run_persisted_totals(conn, run_id))
 
     for source, vids in by_source.items():
         if _run_stopped(conn, run_id):
@@ -1708,7 +1718,7 @@ def _process_selected(conn, run, candidates, totals) -> str:
         s = db.load_site_persisted_counters(conn, run_id, source)
         # Interactive runs know the candidate count up front.
         s["found"] = max(s["found"], len(vids))
-        totals["found"] = max(totals["found"], totals["new"] + totals["skip"] + totals["fail"] + len(vids))
+        totals["found"] = max(len(vids), totals["new"] + totals["skip"] + totals["fail"])
 
         def record(outcome):
             if outcome == "new":
@@ -1723,7 +1733,8 @@ def _process_selected(conn, run, candidates, totals) -> str:
 
         fresh = []
         for v in vids:
-            key = db.canonical_key(v.get("url") or "") or v.get("url") or ""
+            url = (v.get("url") or "").strip()
+            key = db.canonical_key(url) or url
             if not key:
                 record("skip")
                 db.record_run_outcome(conn, run_id, v, source, "skip", "Missing URL", "dedup")
@@ -1731,7 +1742,30 @@ def _process_selected(conn, run, candidates, totals) -> str:
             if key in seen:
                 continue
             seen.add(key)
+            # Already saved (this run or catalog) — keep totals from DB, don't re-download.
+            if db.video_exists(conn, url):
+                continue
+            # Drop stale FAILED/SKIPPED so a successful retry replaces it cleanly.
+            db.delete_run_outcome_url(conn, run_id, url)
             fresh.append(v)
+
+        # Recompute fail/skip after clearing outcomes we're about to retry.
+        refreshed = db.load_run_persisted_totals(conn, run_id)
+        totals["new"] = refreshed["new"]
+        totals["skip"] = refreshed["skip"]
+        totals["fail"] = refreshed["fail"]
+        s = db.load_site_persisted_counters(conn, run_id, source)
+        s["found"] = max(s["found"], len(vids))
+        totals["found"] = max(len(vids), totals["new"] + totals["skip"] + totals["fail"] + len(fresh))
+
+        _event(
+            "info",
+            "interactive_queue",
+            runId=run_id,
+            sourceSite=source,
+            selected=len(vids),
+            toDownload=len(fresh),
+        )
 
         db.set_run_site(conn, run_id, source, status="RUNNING", **s)
         db.update_run_totals(conn, run_id, totals["new"], totals["skip"],

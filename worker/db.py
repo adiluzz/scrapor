@@ -736,3 +736,15 @@ def record_run_outcome(conn, run_id, video, source_site, outcome, reason, stage=
 def delete_run_outcomes(conn, run_id: str):
     with conn.cursor() as cur:
         cur.execute('DELETE FROM "ScrapeRunOutcome" WHERE "runId"=%s', (run_id,))
+
+
+def delete_run_outcome_url(conn, run_id: str, url: str) -> None:
+    """Remove a skipped/failed outcome after the video is successfully added."""
+    raw = (url or "").strip()
+    if not raw:
+        return
+    with conn.cursor() as cur:
+        cur.execute(
+            'DELETE FROM "ScrapeRunOutcome" WHERE "runId"=%s AND url=%s',
+            (run_id, raw[:2000]),
+        )

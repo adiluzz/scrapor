@@ -106,28 +106,8 @@ export function useAdWaterfall(
         }
       }
 
-      // TwinRed unknown zone ids answer "Zone not found" — skip instead of showing
-      // an empty iframe after Exo times out.
-      if (step.kind === "twinred") {
-        try {
-          const q = new URLSearchParams({ zone: step.zoneId });
-          const res = await fetch(`/api/ads/twinred-health?${q}`, { cache: "no-store" });
-          const data = (await res.json()) as { ok?: boolean };
-          if (cancelled) return;
-          if (!data.ok) {
-            if (stepIndex + 1 < steps.length) setStepIndex((i) => i + 1);
-            else {
-              setState("hidden");
-              report("slot_empty");
-            }
-            return;
-          }
-        } catch {
-          /* probe failed — still try the zone */
-        }
-      }
-
       // Juicy loads inside its own frame (see JuicyFrame). Never inject jads.js here.
+      // TwinRed banners use adlib.js (not /tag); do not health-probe /tag for them.
       if (step.kind === "exo") serveExoAds();
 
       const empty = await watchAdFill(() => juicyFillRoot(insRef.current), { timeoutMs });

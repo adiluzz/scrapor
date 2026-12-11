@@ -1,9 +1,12 @@
 "use client";
 
 import type { CSSProperties, Ref } from "react";
-import { twinRedTagSrc } from "@/lib/twin-red";
+import { twinRedSlotSrcDoc } from "@/lib/twin-red";
 
-/** TwinRed banner / overlay slot via their `/tag?zone=` document. */
+/**
+ * TwinRed banner / overlay via their official script tag
+ * (`<ins data-tr-zone>` + s.ad.twinrdengine.com/adlib.js), isolated like Juicy.
+ */
 export default function TwinRedFrame({
   zoneId,
   width,
@@ -24,7 +27,7 @@ export default function TwinRedFrame({
       ref={frameRef}
       title=""
       data-twinred-slot="1"
-      src={twinRedTagSrc(zoneId)}
+      srcDoc={twinRedSlotSrcDoc(zoneId, width, height)}
       width={width}
       height={height}
       scrolling="no"

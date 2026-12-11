@@ -739,6 +739,12 @@
   min-height: 50px;
 }
 
+/* .ad-slot sets overflow-x:hidden which forces overflow-y:auto and clips
+   Exo sibling creatives by a few px — unlock both axes once filled. */
+.ad-slot-sticky.is-filled .ad-slot {
+  overflow: visible !important;
+}
+
 /*
   Exo often injects the real creative as a sibling of <ins>, then leaves the
   processed <ins> at 50×320 empty. That doubles the shell and clips the ad in

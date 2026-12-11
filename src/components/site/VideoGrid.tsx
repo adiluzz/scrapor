@@ -197,6 +197,7 @@ export default function VideoGrid({
   adTileInsClass,
   juicyTileZoneId,
   juicyTileEnabled = true,
+  adBrand = null,
   midBanner = null,
   midAfterRows = 2,
   selectedIds,
@@ -216,6 +217,7 @@ export default function VideoGrid({
   juicyTileEnabled?: boolean;
   /** @deprecated ignored — placement is column-aligned */
   juicyTilePositions?: number[];
+  adBrand?: { name: string; logoKey?: string | null; primaryColor?: string | null } | null;
   midBanner?: ReactNode;
   midAfterRows?: number;
   selectedIds?: ReadonlySet<string>;
@@ -338,6 +340,7 @@ export default function VideoGrid({
               insClass={adTileInsClass}
               juicyFallbackZoneId={juicyTileZoneId}
               juicyEnabled={juicyTileEnabled}
+              brand={adBrand}
             />
           );
         }
@@ -349,6 +352,7 @@ export default function VideoGrid({
               enabled={juicyTileEnabled}
               exoFallbackZoneId={adTileZoneId}
               exoInsClass={adTileInsClass}
+              brand={adBrand}
             />
           );
         }

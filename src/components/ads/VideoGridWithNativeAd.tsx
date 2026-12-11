@@ -1,10 +1,14 @@
 "use client";
 
 import AdZone from "@/components/ads/AdZone";
+import type { AdBrand } from "@/components/ads/HouseAdPlaceholder";
 import VideoGrid, { type VideoListName } from "@/components/site/VideoGrid";
 import type { VideoCardData } from "@/lib/queries";
 
 type SiteAds = {
+  name?: string | null;
+  logoKey?: string | null;
+  primaryColor?: string | null;
   exoInsClass?: string | null;
   exoZoneGridNative?: string | null;
   exoZoneMidList?: string | null;
@@ -18,6 +22,15 @@ type SiteAds = {
   adsTwinRedEnabled?: boolean;
 };
 
+function siteBrand(site: SiteAds): AdBrand | null {
+  if (!site.name) return null;
+  return {
+    name: site.name,
+    logoKey: site.logoKey,
+    primaryColor: site.primaryColor,
+  };
+}
+
 /** One mid-feed banner. A dedicated zone is required so the in-grid tile is not requested again. */
 function MidBannerRow({
   midZone,
@@ -26,6 +39,7 @@ function MidBannerRow({
   juicyOn,
   twinRedOn,
   insClass,
+  brand,
 }: {
   midZone: string;
   juicyBanner?: string | null;
@@ -33,9 +47,9 @@ function MidBannerRow({
   juicyOn: boolean;
   twinRedOn: boolean;
   insClass?: string | null;
+  brand?: AdBrand | null;
 }) {
-  // No outer chrome when empty: BannerAdSlot returns null on no-fill.
-  // Native 300×250, centered — never upscale to the full grid width.
+  // Native 300×250, centered. House placeholder while probing / on no-fill.
   return (
     <AdZone
       zoneId={midZone}
@@ -48,6 +62,7 @@ function MidBannerRow({
       juicyEnabled={juicyOn && Boolean(juicyBanner)}
       twinRedEnabled={twinRedOn}
       placement="mid_feed"
+      brand={brand}
     />
   );
 }
@@ -73,6 +88,7 @@ export default function VideoGridWithNativeAd({
   const twinRedOn = Boolean(site.adsTwinRedEnabled);
   const juicyTileZone = site.juicyAdsZoneNative;
   const tileZone = site.exoZoneGridNative;
+  const brand = siteBrand(site);
 
   const midBanner =
     showMidRow && midZone ? (
@@ -83,6 +99,7 @@ export default function VideoGridWithNativeAd({
         juicyOn={juicyOn}
         twinRedOn={twinRedOn}
         insClass={site.exoInsClass}
+        brand={brand}
       />
     ) : null;
 
@@ -93,6 +110,7 @@ export default function VideoGridWithNativeAd({
       adTileInsClass={site.exoInsClass}
       juicyTileZoneId={juicyTileZone}
       juicyTileEnabled={juicyOn}
+      adBrand={brand}
       midBanner={midBanner}
       midAfterRows={2}
       listName={listName}

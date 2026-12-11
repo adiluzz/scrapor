@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import AdZone from "@/components/ads/AdZone";
 
 type SidebarSite = {
+  name?: string | null;
+  logoKey?: string | null;
+  primaryColor?: string | null;
   exoInsClass?: string | null;
   exoZoneHome?: string | null;
   juicyAdsZoneBanner?: string | null;
@@ -21,6 +24,10 @@ export default function PageWithSidebarAd({
   site: SidebarSite;
   children: ReactNode;
 }) {
+  const brand = site.name
+    ? { name: site.name, logoKey: site.logoKey, primaryColor: site.primaryColor }
+    : null;
+
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-6">
       <aside className="lg:order-2 lg:w-[300px] lg:shrink-0">
@@ -34,6 +41,7 @@ export default function PageWithSidebarAd({
             twinRedEnabled={Boolean(site.adsTwinRedEnabled)}
             preferJuicy={Boolean(site.adsJuicyEnabled)}
             placement="landing_sidebar"
+            brand={brand}
           />
         </div>
       </aside>

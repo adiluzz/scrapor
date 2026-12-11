@@ -315,6 +315,11 @@ export default async function VideoPage({
                 preferJuicy={site.adsJuicyEnabled}
                 minHeight={250}
                 placement="video_sidebar"
+                brand={{
+                  name: site.name,
+                  logoKey: site.logoKey,
+                  primaryColor: site.primaryColor,
+                }}
               />
               {site.kind !== "STUDIO" && site.adsCamWidgetEnabled ? (
                 <div className="hidden lg:block">
@@ -346,6 +351,11 @@ export default async function VideoPage({
                     preferJuicy={site.adsJuicyEnabled}
                     minHeight={250}
                     placement="video_sidebar_second"
+                    brand={{
+                      name: site.name,
+                      logoKey: site.logoKey,
+                      primaryColor: site.primaryColor,
+                    }}
                   />
                 );
               })()}

@@ -1,6 +1,7 @@
 "use client";
 
 import BannerAdSlot from "@/components/ads/BannerAdSlot";
+import type { AdBrand } from "@/components/ads/HouseAdPlaceholder";
 import { EXO_INS_CLASS } from "@/lib/exo-click";
 import { twinRedZoneId } from "@/lib/twin-red";
 
@@ -20,6 +21,8 @@ export default function AdZone({
   twinRedEnabled = false,
   preferJuicy = false,
   placement,
+  brand,
+  showHouseOnEmpty = true,
 }: {
   zoneId?: string | null;
   className?: string;
@@ -34,10 +37,14 @@ export default function AdZone({
   twinRedEnabled?: boolean;
   preferJuicy?: boolean;
   placement?: string;
+  brand?: AdBrand | null;
+  showHouseOnEmpty?: boolean;
 }) {
   const hasTwin =
     Boolean(twinRedEnabled) && Boolean(twinRedZoneId(twinRedFallbackZoneId));
-  if (!zoneId && !(juicyEnabled && juicyFallbackZoneId) && !hasTwin) return null;
+  if (!zoneId && !(juicyEnabled && juicyFallbackZoneId) && !hasTwin && !showHouseOnEmpty) {
+    return null;
+  }
 
   return (
     <BannerAdSlot
@@ -53,6 +60,8 @@ export default function AdZone({
       label={label}
       className={className}
       placement={placement}
+      brand={brand}
+      showHouseOnEmpty={showHouseOnEmpty}
     />
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import HouseAdPlaceholder, { type AdBrand } from "@/components/ads/HouseAdPlaceholder";
 import InGridAdShell from "@/components/ads/InGridAdShell";
 import JuicyFrame from "@/components/ads/JuicyFrame";
 import { EXO_ZONE_TYPE, exoInsClassFor, serveExoAds } from "@/lib/exo-click";
@@ -11,7 +12,7 @@ import { juicyFillRoot } from "@/lib/juicy-ads";
 
 /**
  * In-grid Juicy ad with optional Exo native tile fallback on no-fill.
- * Shell stays collapsed until a creative fills; reveal does not remount the creative.
+ * Keeps the card sized while probing; house placeholder until fill / on empty.
  */
 export default function JuicyAdTile({
   zoneId,
@@ -22,6 +23,7 @@ export default function JuicyAdTile({
   exoInsClass,
   exoZoneType = EXO_ZONE_TYPE.MULTI_FORMAT,
   placement = "grid_tile",
+  brand,
 }: {
   zoneId?: string | null;
   enabled?: boolean;
@@ -31,23 +33,25 @@ export default function JuicyAdTile({
   exoInsClass?: string | null;
   exoZoneType?: number;
   placement?: string;
+  brand?: AdBrand | null;
 }) {
   const mediaRef = useRef<HTMLDivElement>(null);
   const juicyRef = useRef<HTMLIFrameElement>(null);
   const exoRef = useRef<HTMLModElement>(null);
-  const [mode, setMode] = useState<"juicy" | "exo" | "hidden">("juicy");
-  const [revealed, setRevealed] = useState(false);
+  const [mode, setMode] = useState<"juicy" | "exo" | "house">("juicy");
+  const [filled, setFilled] = useState(false);
   const [scale, setScale] = useState(1);
 
   const hasExoFallback = Boolean(exoFallbackZoneId);
   const resolvedClass = exoInsClassFor(exoZoneType, exoInsClass);
+  const hasNetwork = Boolean(enabled && zoneId) || hasExoFallback;
 
   useEffect(() => {
     if (!enabled || !zoneId || mode !== "juicy") return;
     const key = adZoneKey("juicy", zoneId);
     if (!claimZone(key)) {
-      setRevealed(false);
-      setMode(hasExoFallback ? "exo" : "hidden");
+      setFilled(false);
+      setMode(hasExoFallback ? "exo" : "house");
       if (!hasExoFallback) trackAdEvent("slot_empty", { placement });
       return;
     }
@@ -55,11 +59,11 @@ export default function JuicyAdTile({
     void watchAdFill(() => juicyFillRoot(juicyRef.current), { timeoutMs: 8000, minHeight: 40 }).then((empty) => {
       if (cancelled) return;
       if (empty) {
-        setRevealed(false);
-        setMode(hasExoFallback ? "exo" : "hidden");
+        setFilled(false);
+        setMode(hasExoFallback ? "exo" : "house");
         if (!hasExoFallback) trackAdEvent("slot_empty", { placement });
       } else {
-        setRevealed(true);
+        setFilled(true);
         trackAdEvent("slot_filled", { placement, network: "juicy", zone_id: zoneId });
       }
     });
@@ -73,8 +77,8 @@ export default function JuicyAdTile({
     if (mode !== "exo" || !exoFallbackZoneId) return;
     const key = adZoneKey("exo", exoFallbackZoneId);
     if (!claimZone(key)) {
-      setRevealed(false);
-      setMode("hidden");
+      setFilled(false);
+      setMode("house");
       trackAdEvent("slot_empty", { placement });
       return;
     }
@@ -83,11 +87,11 @@ export default function JuicyAdTile({
     void watchAdFill(exoRef.current, { timeoutMs: 8000, minHeight: 40 }).then((empty) => {
       if (cancelled) return;
       if (empty) {
-        setRevealed(false);
-        setMode("hidden");
+        setFilled(false);
+        setMode("house");
         trackAdEvent("slot_empty", { placement });
       } else {
-        setRevealed(true);
+        setFilled(true);
         trackAdEvent("slot_filled", { placement, network: "exo", zone_id: exoFallbackZoneId });
       }
     });
@@ -99,7 +103,7 @@ export default function JuicyAdTile({
 
   useLayoutEffect(() => {
     const el = mediaRef.current;
-    if (!el || mode === "hidden" || !revealed) return;
+    if (!el || mode === "house") return;
 
     const update = () => {
       const { width: w, height: h } = el.getBoundingClientRect();
@@ -118,27 +122,31 @@ export default function JuicyAdTile({
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
-  }, [mode, revealed, width, height]);
+  }, [mode, filled, width, height]);
 
-  if (!enabled || (!zoneId && !hasExoFallback)) return null;
-  if (mode === "hidden") return null;
+  if (!enabled && !hasExoFallback && !brand) return null;
+  if (!hasNetwork && !brand) return null;
+
+  const probing = mode === "juicy" || mode === "exo";
+  const showCreative = filled && probing;
 
   return (
-    <div
-      className={
-        revealed
-          ? "relative h-full w-full min-w-[250px]"
-          : "pointer-events-none relative h-0 w-full overflow-visible"
-      }
-      aria-hidden={!revealed}
-    >
-      <div
-        className={
-          revealed ? "h-full w-full" : "absolute left-0 top-0 w-full min-w-[250px] opacity-0"
-        }
-      >
-        <InGridAdShell>
-          <div ref={mediaRef} className="absolute inset-0 overflow-hidden">
+    <InGridAdShell>
+      <div ref={mediaRef} className="absolute inset-0 overflow-hidden">
+        {!showCreative && (
+          <div className="absolute inset-0 z-0">
+            <HouseAdPlaceholder brand={brand} variant="tile" />
+          </div>
+        )}
+        {probing && (
+          <div
+            className={
+              showCreative
+                ? "absolute inset-0 z-10"
+                : "pointer-events-none absolute inset-0 z-10 opacity-0"
+            }
+            aria-hidden={!showCreative}
+          >
             <div
               className="ad-slot-tile-scale"
               style={{
@@ -160,8 +168,8 @@ export default function JuicyAdTile({
               )}
             </div>
           </div>
-        </InGridAdShell>
+        )}
       </div>
-    </div>
+    </InGridAdShell>
   );
 }

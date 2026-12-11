@@ -129,6 +129,11 @@ export default async function HomePage({
               twinRedEnabled={site.adsTwinRedEnabled}
               preferJuicy={site.adsJuicyEnabled}
               placement="home_sidebar"
+              brand={{
+                name: site.name,
+                logoKey: site.logoKey,
+                primaryColor: site.primaryColor,
+              }}
             />
           </div>
         </aside>

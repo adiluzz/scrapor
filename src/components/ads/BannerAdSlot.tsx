@@ -1,5 +1,6 @@
 "use client";
 
+import HouseAdPlaceholder, { type AdBrand } from "@/components/ads/HouseAdPlaceholder";
 import { EXO_INS_CLASS } from "@/lib/exo-click";
 import { buildBannerAdSteps } from "@/lib/ad-waterfall-steps";
 import { renderWaterfallIns } from "@/lib/render-waterfall-ins";
@@ -7,10 +8,10 @@ import { useAdWaterfall } from "@/lib/use-ad-waterfall";
 
 /**
  * Banner slot with Exo ↔ Juicy waterfall (+ optional tertiary Exo zone).
- * Hides completely when no network fills — no empty placeholders.
  *
  * Loading and filled share one DOM tree so the live <ins>/iframe is never
- * remounted when fill is detected (that was destroying real Exo creatives).
+ * remounted when fill is detected. A house placeholder stays visible while
+ * probing (helps Exo viewability) and when no network fills.
  */
 export default function BannerAdSlot({
   exoZoneId,
@@ -28,6 +29,8 @@ export default function BannerAdSlot({
   className = "",
   fillTimeoutMs = 6000,
   placement,
+  brand,
+  showHouseOnEmpty = true,
 }: {
   exoZoneId?: string | null;
   juicyZoneId?: string | null;
@@ -44,6 +47,9 @@ export default function BannerAdSlot({
   className?: string;
   fillTimeoutMs?: number;
   placement?: string;
+  brand?: AdBrand | null;
+  /** Keep a branded house unit when the waterfall empties. */
+  showHouseOnEmpty?: boolean;
 }) {
   const steps = buildBannerAdSteps({
     exoZoneId,
@@ -63,39 +69,51 @@ export default function BannerAdSlot({
     placement,
   });
 
-  if (steps.length === 0 || hidden) return null;
+  if (steps.length === 0) {
+    if (!showHouseOnEmpty) return null;
+    return (
+      <div className={`ad-slot ${className}`} style={{ maxWidth: width, width: "100%" }}>
+        {label && (
+          <span className="mb-1 text-[10px] uppercase tracking-wide text-zinc-600">Advertisement</span>
+        )}
+        <div style={{ width: "100%", height: Math.max(height, minHeight) }}>
+          <HouseAdPlaceholder brand={brand} variant="banner" className="rounded-lg" />
+        </div>
+      </div>
+    );
+  }
+
+  if (hidden && !showHouseOnEmpty) return null;
 
   const reserveH = Math.max(height, minHeight);
   const stepKey = `${stepIndex}-${step?.kind}-${step?.zoneId}`;
+  const showHouse = !filled;
 
-  // One tree for loading + filled. Only class/style change — never remount the creative.
-  // While probing: h-0 layout (no jump) but keep the ins in-viewport for Exo viewability.
   return (
-    <div
-      className={
-        filled
-          ? `ad-slot ${className}`
-          : `pointer-events-none relative h-0 w-full overflow-visible ${className}`
-      }
-      style={filled ? { maxWidth: width } : { width }}
-      aria-hidden={!filled}
-    >
+    <div className={`ad-slot ${className}`} style={{ maxWidth: width, width: "100%" }}>
       {label && (
-        <span
-          className={
-            filled
-              ? "mb-1 text-[10px] uppercase tracking-wide text-zinc-600"
-              : "pointer-events-none absolute h-0 w-0 overflow-hidden opacity-0"
-          }
-        >
-          Advertisement
-        </span>
+        <span className="mb-1 text-[10px] uppercase tracking-wide text-zinc-600">Advertisement</span>
       )}
-      <div
-        className={filled ? undefined : "absolute left-0 top-0 opacity-0"}
-        style={filled ? undefined : { width, height: reserveH }}
-      >
-        <div key={stepKey}>{renderWaterfallIns(step, insRef)}</div>
+      <div className="relative w-full overflow-hidden" style={{ height: reserveH }}>
+        {showHouse && (
+          <div className="absolute inset-0 z-0">
+            <HouseAdPlaceholder brand={brand} variant="banner" className="rounded-lg" />
+          </div>
+        )}
+        {!hidden && (
+          <div
+            className={
+              filled
+                ? "relative z-10 h-full w-full"
+                : "pointer-events-none absolute inset-0 z-10 opacity-0"
+            }
+            aria-hidden={!filled}
+          >
+            <div key={stepKey} className="flex h-full w-full items-center justify-center">
+              {renderWaterfallIns(step, insRef)}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

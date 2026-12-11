@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { getSiteBaseUrl } from "@/lib/seo";
 import "./globals.css";
 
@@ -7,7 +7,16 @@ import "./globals.css";
  * `(site)/layout` and auth pages via `generateMetadata` + `getCurrentSite()`.
  * `metadataBase` must follow the request Host so relative canonicals / og:url
  * resolve to the correct multi-tenant domain (not PRIMARY_DOMAIN).
+ *
+ * `viewportFit: "cover"` enables env(safe-area-inset-*) so fixed bottom UI
+ * (mobile sticky ad) clears Android gesture/nav chrome and the iOS home bar.
  */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const base = await getSiteBaseUrl();
   return {

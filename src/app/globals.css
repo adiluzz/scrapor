@@ -727,13 +727,19 @@
   z-index: 100000 !important;
 }
 
+/* Bottom sticky banner — clear Android gesture/nav + iOS home indicator.
+   Background extends into the unsafe area; creative stays above it. */
 .ad-slot-sticky {
   width: 100%;
   display: block;
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .ad-slot-sticky .ad-slot {
+  height: 50px;
   min-height: 50px;
+  max-height: 50px;
+  overflow: hidden;
 }
 
 /* Fullpage / popunder <ins>: in-DOM for Exo, no layout space.

@@ -67,7 +67,7 @@ export default function MobileStickyAd({
 
   return (
     <div
-      className="ad-slot-sticky fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 px-2 pb-2 pt-4 backdrop-blur sm:hidden"
+      className="ad-slot-sticky fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 px-2 pt-4 backdrop-blur sm:hidden"
       aria-hidden={!filled && !showHouse}
     >
       {(filled || showHouse) && (

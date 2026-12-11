@@ -11,6 +11,7 @@ import { juicyFillRoot } from "@/lib/juicy-ads";
 
 /**
  * In-grid Juicy ad with optional Exo native tile fallback on no-fill.
+ * Shell stays collapsed until a creative fills; reveal does not remount the creative.
  */
 export default function JuicyAdTile({
   zoneId,
@@ -35,14 +36,17 @@ export default function JuicyAdTile({
   const juicyRef = useRef<HTMLIFrameElement>(null);
   const exoRef = useRef<HTMLModElement>(null);
   const [mode, setMode] = useState<"juicy" | "exo" | "hidden">("juicy");
+  const [revealed, setRevealed] = useState(false);
   const [scale, setScale] = useState(1);
 
   const hasExoFallback = Boolean(exoFallbackZoneId);
+  const resolvedClass = exoInsClassFor(exoZoneType, exoInsClass);
 
   useEffect(() => {
     if (!enabled || !zoneId || mode !== "juicy") return;
     const key = adZoneKey("juicy", zoneId);
     if (!claimZone(key)) {
+      setRevealed(false);
       setMode(hasExoFallback ? "exo" : "hidden");
       if (!hasExoFallback) trackAdEvent("slot_empty", { placement });
       return;
@@ -51,9 +55,11 @@ export default function JuicyAdTile({
     void watchAdFill(() => juicyFillRoot(juicyRef.current), { timeoutMs: 8000, minHeight: 40 }).then((empty) => {
       if (cancelled) return;
       if (empty) {
+        setRevealed(false);
         setMode(hasExoFallback ? "exo" : "hidden");
         if (!hasExoFallback) trackAdEvent("slot_empty", { placement });
       } else {
+        setRevealed(true);
         trackAdEvent("slot_filled", { placement, network: "juicy", zone_id: zoneId });
       }
     });
@@ -67,6 +73,7 @@ export default function JuicyAdTile({
     if (mode !== "exo" || !exoFallbackZoneId) return;
     const key = adZoneKey("exo", exoFallbackZoneId);
     if (!claimZone(key)) {
+      setRevealed(false);
       setMode("hidden");
       trackAdEvent("slot_empty", { placement });
       return;
@@ -76,9 +83,11 @@ export default function JuicyAdTile({
     void watchAdFill(exoRef.current, { timeoutMs: 8000, minHeight: 40 }).then((empty) => {
       if (cancelled) return;
       if (empty) {
+        setRevealed(false);
         setMode("hidden");
         trackAdEvent("slot_empty", { placement });
       } else {
+        setRevealed(true);
         trackAdEvent("slot_filled", { placement, network: "exo", zone_id: exoFallbackZoneId });
       }
     });
@@ -90,7 +99,7 @@ export default function JuicyAdTile({
 
   useLayoutEffect(() => {
     const el = mediaRef.current;
-    if (!el || mode === "hidden") return;
+    if (!el || mode === "hidden" || !revealed) return;
 
     const update = () => {
       const { width: w, height: h } = el.getBoundingClientRect();
@@ -109,37 +118,50 @@ export default function JuicyAdTile({
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
-  }, [mode, width, height]);
+  }, [mode, revealed, width, height]);
 
   if (!enabled || (!zoneId && !hasExoFallback)) return null;
   if (mode === "hidden") return null;
 
-  const resolvedClass = exoInsClassFor(exoZoneType, exoInsClass);
-
   return (
-    <InGridAdShell>
-      <div ref={mediaRef} className="absolute inset-0 overflow-hidden">
-        <div
-          className="ad-slot-tile-scale"
-          style={{
-            width,
-            height,
-            transform: `translate(-50%, -50%) scale(${scale})`,
-          }}
-        >
-          {mode === "juicy" && zoneId && (
-            <JuicyFrame frameRef={juicyRef} zoneId={zoneId} width={width} height={height} />
-          )}
-          {mode === "exo" && exoFallbackZoneId && (
-            <ins
-              ref={exoRef}
-              className={resolvedClass}
-              data-zoneid={exoFallbackZoneId}
-              style={{ display: "block", width, height }}
-            />
-          )}
-        </div>
+    <div
+      className={
+        revealed
+          ? "relative h-full w-full min-w-[250px]"
+          : "pointer-events-none relative h-0 w-full overflow-visible"
+      }
+      aria-hidden={!revealed}
+    >
+      <div
+        className={
+          revealed ? "h-full w-full" : "absolute left-0 top-0 w-full min-w-[250px] opacity-0"
+        }
+      >
+        <InGridAdShell>
+          <div ref={mediaRef} className="absolute inset-0 overflow-hidden">
+            <div
+              className="ad-slot-tile-scale"
+              style={{
+                width,
+                height,
+                transform: `translate(-50%, -50%) scale(${scale})`,
+              }}
+            >
+              {mode === "juicy" && zoneId && (
+                <JuicyFrame frameRef={juicyRef} zoneId={zoneId} width={width} height={height} />
+              )}
+              {mode === "exo" && exoFallbackZoneId && (
+                <ins
+                  ref={exoRef}
+                  className={resolvedClass}
+                  data-zoneid={exoFallbackZoneId}
+                  style={{ display: "block", width, height }}
+                />
+              )}
+            </div>
+          </div>
+        </InGridAdShell>
       </div>
-    </InGridAdShell>
+    </div>
   );
 }

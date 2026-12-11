@@ -95,10 +95,12 @@ function Card({
   );
 }
 
+type AdSlot = "pre" | "post";
+
 type Item =
   | { kind: "video"; v: VideoCardData }
-  | { kind: "exo" }
-  | { kind: "juicy" }
+  | { kind: "exo"; slot: AdSlot }
+  | { kind: "juicy"; slot: AdSlot }
   | { kind: "mid" };
 
 /**
@@ -156,7 +158,7 @@ function buildItems({
     const putAd = row === 0 && preMidAd && videos.length >= cols;
     if (putAd) {
       pushVideos(cols - 1);
-      items.push({ kind: preMidAd });
+      items.push({ kind: preMidAd, slot: "pre" });
     } else {
       pushVideos(cols);
     }
@@ -168,7 +170,7 @@ function buildItems({
 
   if (postMidAd && vi + (cols - 1) <= videos.length) {
     pushVideos(cols - 1);
-    items.push({ kind: postMidAd });
+    items.push({ kind: postMidAd, slot: "post" });
   }
 
   while (vi < videos.length) {
@@ -320,10 +322,10 @@ export default function VideoGrid({
       ref={gridRef}
       className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] items-stretch gap-3"
     >
-      {items.map((item, i) => {
+      {items.map((item) => {
         if (item.kind === "mid") {
           return (
-            <div key={`mid-${i}`} className="col-span-full">
+            <div key="mid-feed" className="col-span-full">
               {midBanner}
             </div>
           );
@@ -331,7 +333,7 @@ export default function VideoGrid({
         if (item.kind === "exo") {
           return (
             <AdTile
-              key={`exo-${i}`}
+              key={`exo-${item.slot}`}
               zoneId={adTileZoneId}
               insClass={adTileInsClass}
               juicyFallbackZoneId={juicyTileZoneId}
@@ -342,7 +344,7 @@ export default function VideoGrid({
         if (item.kind === "juicy") {
           return (
             <JuicyAdTile
-              key={`juicy-${i}`}
+              key={`juicy-${item.slot}`}
               zoneId={juicyTileZoneId}
               enabled={juicyTileEnabled}
               exoFallbackZoneId={adTileZoneId}

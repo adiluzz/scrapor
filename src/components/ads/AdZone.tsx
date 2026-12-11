@@ -20,6 +20,7 @@ export default function AdZone({
   twinRedEnabled = false,
   preferJuicy = false,
   placement,
+  fillContainer = false,
 }: {
   zoneId?: string | null;
   className?: string;
@@ -34,6 +35,8 @@ export default function AdZone({
   twinRedEnabled?: boolean;
   preferJuicy?: boolean;
   placement?: string;
+  /** Scale fixed 300×250 creatives to the slot width (mid-feed). */
+  fillContainer?: boolean;
 }) {
   const hasTwin =
     Boolean(twinRedEnabled) && Boolean(twinRedZoneId(twinRedFallbackZoneId));
@@ -53,6 +56,7 @@ export default function AdZone({
       label={label}
       className={className}
       placement={placement}
+      fillContainer={fillContainer}
     />
   );
 }

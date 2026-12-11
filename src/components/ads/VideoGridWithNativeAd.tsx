@@ -34,20 +34,22 @@ function MidBannerRow({
   twinRedOn: boolean;
   insClass?: string | null;
 }) {
+  // No outer chrome: when the slot hides on no-fill, the row collapses fully.
+  // fillContainer scales the 300×250 creative across the grid width.
   return (
-    <div className="my-1 flex w-full justify-center">
-      <AdZone
-        zoneId={midZone}
-        insClass={insClass}
-        minHeight={90}
-        label
-        juicyFallbackZoneId={juicyBanner}
-        twinRedFallbackZoneId={twinRedZone}
-        juicyEnabled={juicyOn && Boolean(juicyBanner)}
-        twinRedEnabled={twinRedOn}
-        placement="mid_feed"
-      />
-    </div>
+    <AdZone
+      zoneId={midZone}
+      insClass={insClass}
+      minHeight={90}
+      label
+      fillContainer
+      className="my-1"
+      juicyFallbackZoneId={juicyBanner}
+      twinRedFallbackZoneId={twinRedZone}
+      juicyEnabled={juicyOn && Boolean(juicyBanner)}
+      twinRedEnabled={twinRedOn}
+      placement="mid_feed"
+    />
   );
 }
 

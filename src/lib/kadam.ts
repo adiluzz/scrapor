@@ -17,8 +17,9 @@ export function kadamBlockId(raw?: string | null): string | null {
 
 /**
  * Isolated Kadam Display Ads embed (type `bn`).
- * Uses the documented globals + `https://{domain}/{id}.js` tag pattern;
- * `kdmFallback` posts to the parent so the waterfall can advance.
+ * Matches the current Kadam publisher tag: `k_init.push({id,type,domain})`
+ * + shared loader `https://{domain}/qsr75a77.js`. Empty creatives call
+ * `kdmFallback` / postMessage so the waterfall can advance.
  */
 export function kadamSlotSrcDoc(
   blockId: string,
@@ -30,24 +31,28 @@ export function kadamSlotSrcDoc(
   if (!host) return "";
   const id = JSON.stringify(blockId);
   const hostJson = JSON.stringify(host);
+  const slotClass = JSON.stringify(blockId);
   return `<!DOCTYPE html><html><head><meta charset="utf-8"/><style>
 html,body{margin:0;padding:0;overflow:hidden;background:transparent;width:${width}px;height:${height}px;}
+div[class]{width:100%;height:100%;}
 </style></head><body>
+<div class=${slotClass}></div>
 <script>
 (function(){
   var id=${id};
   var host=${hostJson};
-  window.kdmDomain=host;
-  window.kdmId=id;
-  window.kdmType='bn';
   window.kdmFallback=function(){
     try{parent.postMessage({source:'kadam-slot',empty:true,id:id},'*');}catch(e){}
   };
+  window.k_init=window.k_init||[];
+  k_init.push({id:id,type:'bn',domain:host,refresh:false,next:0});
   var s=document.createElement('script');
   s.async=true;
-  s.src='https://'+host+'/'+id+'.js';
+  s.charset='utf-8';
+  s.setAttribute('data-cfasync','false');
+  s.src='https://'+host+'/qsr75a77.js';
   s.onerror=function(){ window.kdmFallback('script_error'); };
-  document.body.appendChild(s);
+  document.head.appendChild(s);
 })();
 </script>
 </body></html>`;

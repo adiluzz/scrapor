@@ -123,6 +123,11 @@ Same Admin field as TwinRed VAST (`vastTagUrlBackup`). Prefer one backup supplie
 2. Create a campaign per domain; copy widget ID and/or affiliate URL.
 3. Paste into `stripchatWidgetId` and/or `stripchatAffiliateUrl`; enable `adsCamWidgetEnabled`.
 
+## E0) SEO growth ops
+
+Weekly cadence, soft-pop gate, tag descriptions, and TPDB enrich-all live in
+**Admin → Growth** and **Admin → Tags**. See [`docs/SEO_GROWTH_PLAYBOOK.md`](SEO_GROWTH_PLAYBOOK.md).
+
 ## E) Soft popunder strategy (not shipped yet)
 
 When you later enable aggressive monetization via pops:

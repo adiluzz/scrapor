@@ -133,6 +133,9 @@ PREVIEW_PROGRESS_EVERY = 25
 REDOWNLOAD_QUEUE_KEY = "redownload:queue"
 SCRAPE_SEARCH_QUEUE_KEY = "scrape:search:queue"
 PORNSTAR_TPDB_QUEUE_KEY = "pornstar:tpdb:queue"
+# Seconds to wait after each TPDB enrich (anti-throttle). Concurrency is 1 via tpdb_busy.
+PORNSTAR_TPDB_DELAY_SEC = float(os.environ.get("PORNSTAR_TPDB_DELAY_SEC", "3"))
+PORNSTAR_TPDB_ENRICH_STATUS_KEY = "pornstar:tpdb:enrich-all:status"
 HLS_BACKFILL_QUEUE_KEY = "hls:backfill:queue"
 HLS_BACKFILL_SCHEDULED_KEY = "hls:backfill:scheduled"
 HLS_BACKFILL_LOCK_PREFIX = "hls:backfill:lock:"
@@ -1884,7 +1887,7 @@ def _enqueue_pornstar_tpdb(pornstar_ids: list[str] | None) -> None:
         _event("warning", "pornstar_tpdb_enqueue_failed", reason=str(e)[:300], count=len(ids))
 
 
-def process_pornstar_tpdb(conn, pornstar_id: str) -> None:
+def process_pornstar_tpdb(conn, pornstar_id: str, redis_client=None) -> None:
     result = tpdb.enrich_pornstar(conn, pornstar_id)
     if result.get("ok"):
         _event(
@@ -1901,6 +1904,35 @@ def process_pornstar_tpdb(conn, pornstar_id: str) -> None:
             pornstarId=pornstar_id,
             reason=(result.get("error") or "unknown")[:300],
         )
+        # Back off harder on rate limits / HTTP failures
+        err = (result.get("error") or "").lower()
+        if "429" in err or "rate" in err or "timeout" in err:
+            time.sleep(max(PORNSTAR_TPDB_DELAY_SEC, 15.0))
+            return
+    if PORNSTAR_TPDB_DELAY_SEC > 0:
+        time.sleep(PORNSTAR_TPDB_DELAY_SEC)
+    if redis_client is not None:
+        try:
+            remaining = int(redis_client.llen(PORNSTAR_TPDB_QUEUE_KEY) or 0)
+            status = {
+                "state": "running" if remaining > 0 else "idle",
+                "queueLen": remaining,
+                "lastPornstarId": pornstar_id,
+                "lastOk": bool(result.get("ok")),
+                "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "message": (
+                    f"Queue remaining {remaining}"
+                    if remaining > 0
+                    else "Enrich queue empty"
+                ),
+            }
+            redis_client.set(
+                PORNSTAR_TPDB_ENRICH_STATUS_KEY,
+                json.dumps(status),
+                ex=86400,
+            )
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def backfill_pornstar_tpdb(conn, limit: int | None = None, delay_sec: float = 0.4) -> None:
@@ -2257,8 +2289,8 @@ def main():
     parser.add_argument(
         "--backfill-delay",
         type=float,
-        default=0.4,
-        help="Seconds between TPDB requests during backfill (default 0.4)",
+        default=3.0,
+        help="Seconds between TPDB requests during backfill (default 3)",
     )
     parser.add_argument(
         "--seed-preview-backfill",
@@ -2363,6 +2395,8 @@ def main():
     hls_seed_busy = threading.Event()
     # Preview regen is ffmpeg-heavy; run one at a time on the 2-vCPU host.
     preview_busy = threading.Event()
+    # TPDB enrich: one at a time + post-job delay to avoid API throttling.
+    tpdb_busy = threading.Event()
 
     def _seed_hls_in_background(label: str):
         if hls_seed_busy.is_set():
@@ -2420,6 +2454,8 @@ def main():
                 keys = [k for k in keys if k != HLS_BACKFILL_QUEUE_KEY]
             if preview_busy.is_set():
                 keys = [k for k in keys if k != PREVIEW_QUEUE_KEY]
+            if tpdb_busy.is_set():
+                keys = [k for k in keys if k != PORNSTAR_TPDB_QUEUE_KEY]
             # Leave queued scrape runs on the list until a slot frees, so they
             # start when the running one finishes instead of all at once.
             if _scrape_slots_full():
@@ -2451,7 +2487,16 @@ def main():
             if queue == SCRAPE_SEARCH_QUEUE_KEY:
                 _run_background("scrape-search", process_scrape_search, r, job_id, with_conn=False)
             elif queue == PORNSTAR_TPDB_QUEUE_KEY:
-                _run_background("pornstar-tpdb", process_pornstar_tpdb, job_id)
+                tpdb_busy.set()
+
+                def _tpdb_job(job_conn):
+                    process_pornstar_tpdb(job_conn, job_id, redis_client=r)
+
+                _run_background(
+                    "pornstar-tpdb",
+                    _tpdb_job,
+                    on_done=tpdb_busy.clear,
+                )
             elif queue == PREVIEW_QUEUE_KEY:
                 _preview_in_background(job_id)
             elif queue == REDOWNLOAD_QUEUE_KEY:

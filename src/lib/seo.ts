@@ -143,7 +143,13 @@ export function tagPageTitle(tagName: string, site: SeoSite): string {
   return `${tagName} ${siteNiche(site)} Videos`;
 }
 
-export function tagPageDescription(tagName: string, site: SeoSite): string {
+export function tagPageDescription(
+  tagName: string,
+  site: SeoSite,
+  hubDescription?: string | null
+): string {
+  const hub = hubDescription?.trim();
+  if (hub) return truncateMeta(hub);
   const tpl = site.seoTagDescTpl?.trim();
   if (tpl) {
     return truncateMeta(applySeoTemplate(tpl, { ...siteVars(site), name: tagName }));

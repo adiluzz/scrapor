@@ -73,7 +73,12 @@ export default async function AdminPornstarsPage() {
           >
             ThePornDB
           </a>{" "}
-          automatically. Filter by With data / No data, or upload portraits manually.
+          automatically. Use{" "}
+          <a href="/admin/growth" className="text-brand-400 hover:underline">
+            Growth → Enrich missing / stale
+          </a>{" "}
+          to queue all stars (throttled). Filter by With data / No data, or upload portraits
+          manually.
         </p>
         {!isTpdbConfigured() && (
           <p className="mt-2 text-xs text-amber-500/90">

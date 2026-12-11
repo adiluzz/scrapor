@@ -30,7 +30,7 @@ export async function generateMetadata({
   const tag = await resolveTagForSite(site.id, slug);
   if (!tag) return { title: "Not found" };
   const title = tagPageTitle(tag.name, site);
-  const description = tagPageDescription(tag.name, site);
+  const description = tagPageDescription(tag.name, site, tag.description);
   return {
     title,
     description,
@@ -73,7 +73,7 @@ export default async function TagPage({
           "@context": "https://schema.org",
           "@type": "CollectionPage",
           name: tagPageTitle(tag.name, site),
-          description: tagPageDescription(tag.name, site),
+          description: tagPageDescription(tag.name, site, tag.description),
           url: `${base}/tags/${tag.slug}`,
           numberOfItems: total,
         }}
@@ -85,10 +85,17 @@ export default async function TagPage({
         })}
       />
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-semibold text-zinc-100">
-          {tag.name} porn videos{" "}
-          <span className="ml-2 text-sm font-normal text-zinc-500">{total} videos</span>
-        </h1>
+        <div>
+          <h1 className="text-xl font-semibold text-zinc-100">
+            {tag.name} porn videos{" "}
+            <span className="ml-2 text-sm font-normal text-zinc-500">{total} videos</span>
+          </h1>
+          {tag.description?.trim() ? (
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-zinc-400">
+              {tag.description.trim()}
+            </p>
+          ) : null}
+        </div>
         <Filters />
       </div>
       <VideoGridWithNativeAd videos={videos} site={site} listName="tag" />

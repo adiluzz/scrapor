@@ -1,6 +1,22 @@
 {
   "Rules": [
     {
+      "ID": "sites-video-masters-to-ia",
+      "Status": "Enabled",
+      "Filter": {
+        "And": {
+          "Prefix": "sites/",
+          "ObjectSizeGreaterThan": 1048576
+        }
+      },
+      "Transitions": [
+        {
+          "Days": 14,
+          "StorageClass": "STANDARD_IA"
+        }
+      ]
+    },
+    {
       "ID": "sites-large-objects-to-ia",
       "Status": "Enabled",
       "Filter": {
@@ -11,7 +27,7 @@
       },
       "Transitions": [
         {
-          "Days": 30,
+          "Days": 7,
           "StorageClass": "STANDARD_IA"
         }
       ]

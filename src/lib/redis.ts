@@ -50,6 +50,9 @@ export const HLS_BACKFILL_SCHEDULED_KEY = "hls:backfill:scheduled";
 /** Pornstar ids awaiting ThePornDB profile/image enrichment. */
 export const PORNSTAR_TPDB_QUEUE_KEY = "pornstar:tpdb:queue";
 
+/** JSON status blob for Admin enrich-all progress. */
+export const PORNSTAR_TPDB_ENRICH_STATUS_KEY = "pornstar:tpdb:enrich-all:status";
+
 export function scrapeSearchResultKey(requestId: string): string {
   return `scrape:search:result:${requestId}`;
 }

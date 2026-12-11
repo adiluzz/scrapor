@@ -12,6 +12,8 @@ const nav = [
   { href: "/admin/scrape-runs", label: "Scrape runs" },
   { href: "/admin/videos", label: "Videos" },
   { href: "/admin/pornstars", label: "Pornstars" },
+  { href: "/admin/tags", label: "Tags" },
+  { href: "/admin/growth", label: "Growth" },
   { href: "/admin/talent", label: "Talent" },
   { href: "/admin/creators", label: "Creators" },
   { href: "/admin/applications", label: "Applications" },

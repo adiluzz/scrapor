@@ -277,9 +277,12 @@ def enrich_pornstar(conn, pornstar_id: str) -> dict[str, Any]:
 
 
 def list_pornstars_without_data(conn, limit: int | None = None) -> list[tuple[str, str]]:
+    """Stars missing TPDB id/sync, bio, or image (for backfill / enrich-all)."""
     sql = (
         'SELECT id, name FROM "Pornstar" '
-        'WHERE "tpdbId" IS NULL AND "tpdbSyncedAt" IS NULL '
+        'WHERE "tpdbId" IS NULL OR "tpdbSyncedAt" IS NULL '
+        'OR "bio" IS NULL OR "bio" = \'\' '
+        'OR "s3Image" IS NULL OR "s3Image" = \'\' '
         "ORDER BY name ASC"
     )
     params: tuple[Any, ...] = ()

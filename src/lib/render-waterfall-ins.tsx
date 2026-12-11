@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 import JuicyFrame from "@/components/ads/JuicyFrame";
+import KadamFrame from "@/components/ads/KadamFrame";
 import TwinRedFrame from "@/components/ads/TwinRedFrame";
 import { EXO_INS_CLASS } from "@/lib/exo-click";
 import type { AdWaterfallStep } from "@/lib/use-ad-waterfall";
@@ -29,6 +30,19 @@ export function renderWaterfallIns(
       <TwinRedFrame
         frameRef={insRef as RefObject<HTMLIFrameElement>}
         zoneId={step.zoneId}
+        width={step.width}
+        height={step.height}
+        className="ad-slot-fill"
+      />
+    );
+  }
+
+  if (step.kind === "kadam") {
+    return (
+      <KadamFrame
+        frameRef={insRef as RefObject<HTMLIFrameElement>}
+        blockId={step.zoneId}
+        domain={step.domain}
         width={step.width}
         height={step.height}
         className="ad-slot-fill"

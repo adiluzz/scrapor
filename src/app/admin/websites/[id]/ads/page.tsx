@@ -42,6 +42,7 @@ export default async function WebsiteAdsPage({ params }: { params: Promise<{ id:
           exoZoneMobileSticky: site.exoZoneMobileSticky,
           exoZonePopunder: site.exoZonePopunder,
           exoZoneMidList: site.exoZoneMidList,
+          exoZoneMidLeaderboard: site.exoZoneMidLeaderboard,
           exoZoneInvideo: site.exoZoneInvideo,
           juicyAdsSiteId: site.juicyAdsSiteId,
           juicyAdsZoneBanner: site.juicyAdsZoneBanner,
@@ -52,11 +53,15 @@ export default async function WebsiteAdsPage({ params }: { params: Promise<{ id:
           twinRedZoneBanner: site.twinRedZoneBanner,
           twinRedZoneMid: site.twinRedZoneMid,
           twinRedZoneInvideo: site.twinRedZoneInvideo,
+          kadamDomain: site.kadamDomain,
+          kadamBlockBanner: site.kadamBlockBanner,
+          kadamBlockMid: site.kadamBlockMid,
           stripchatWidgetId: site.stripchatWidgetId,
           stripchatAffiliateUrl: site.stripchatAffiliateUrl,
           adsPopunderEnabled: site.adsPopunderEnabled,
           adsJuicyEnabled: site.adsJuicyEnabled,
           adsTwinRedEnabled: site.adsTwinRedEnabled,
+          adsKadamEnabled: site.adsKadamEnabled,
           adsCamWidgetEnabled: site.adsCamWidgetEnabled,
         }}
       />

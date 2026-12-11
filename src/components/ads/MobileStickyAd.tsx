@@ -1,24 +1,34 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import HouseAdPlaceholder, { type AdBrand } from "@/components/ads/HouseAdPlaceholder";
 import { EXO_INS_CLASS } from "@/lib/exo-click";
 import { buildBannerAdSteps } from "@/lib/ad-waterfall-steps";
 import { renderWaterfallIns } from "@/lib/render-waterfall-ins";
 import { useAdWaterfall } from "@/lib/use-ad-waterfall";
 
 /**
- * Dismissible mobile sticky banner (bottom). Exo → Juicy waterfall; hidden on no-fill.
+ * Dismissible mobile sticky banner (bottom). Exo → Juicy → Kadam.
+ * Probes on-page (viewability) with a reserved shell + house until fill.
  */
 export default function MobileStickyAd({
   zoneId,
   insClass = EXO_INS_CLASS,
   juicyZoneId,
   juicyEnabled = true,
+  kadamBlockId,
+  kadamDomain,
+  kadamEnabled = false,
+  brand,
 }: {
   zoneId?: string | null;
   insClass?: string | null;
   juicyZoneId?: string | null;
   juicyEnabled?: boolean;
+  kadamBlockId?: string | null;
+  kadamDomain?: string | null;
+  kadamEnabled?: boolean;
+  brand?: AdBrand | null;
 }) {
   const [dismissed, setDismissed] = useState(false);
   const [phone, setPhone] = useState(false);
@@ -35,6 +45,9 @@ export default function MobileStickyAd({
     exoZoneId: zoneId,
     juicyZoneId,
     juicyEnabled,
+    kadamBlockId,
+    kadamDomain,
+    kadamEnabled,
     preferJuicy: false,
     insClass,
     width: 320,
@@ -46,18 +59,18 @@ export default function MobileStickyAd({
     { timeoutMs: 6000, placement: "mobile_sticky" }
   );
 
-  if (dismissed || hidden || steps.length === 0) return null;
+  if (dismissed || !phone) return null;
+  if (steps.length === 0 && !brand) return null;
+  if (hidden && !brand) return null;
+
+  const showHouse = !filled;
 
   return (
     <div
-      className={
-        filled
-          ? "ad-slot-sticky fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 px-2 pb-2 pt-4 backdrop-blur sm:hidden"
-          : "pointer-events-none fixed -left-[9999px] top-0 opacity-0 sm:hidden"
-      }
-      aria-hidden={!filled}
+      className="ad-slot-sticky fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 px-2 pb-2 pt-4 backdrop-blur sm:hidden"
+      aria-hidden={!filled && !showHouse}
     >
-      {filled && (
+      {(filled || showHouse) && (
         <button
           type="button"
           aria-label="Dismiss ad"
@@ -67,10 +80,26 @@ export default function MobileStickyAd({
           ✕
         </button>
       )}
-      <div className="ad-slot mx-auto w-full max-w-full overflow-hidden">
-        <div key={`${stepIndex}-${step?.kind}-${step?.zoneId}`}>
-          {renderWaterfallIns(step, insRef)}
-        </div>
+      <div className="ad-slot relative mx-auto h-[50px] w-full max-w-[320px] overflow-hidden rounded">
+        {showHouse && (
+          <div className="absolute inset-0 z-0">
+            <HouseAdPlaceholder brand={brand} variant="sticky" />
+          </div>
+        )}
+        {!hidden && steps.length > 0 && (
+          <div
+            className={
+              filled
+                ? "relative z-10 flex h-full w-full items-center justify-center"
+                : "pointer-events-none absolute inset-0 z-10 flex items-center justify-center opacity-0"
+            }
+            aria-hidden={!filled}
+          >
+            <div key={`${stepIndex}-${step?.kind}-${step?.zoneId}`}>
+              {renderWaterfallIns(step, insRef)}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

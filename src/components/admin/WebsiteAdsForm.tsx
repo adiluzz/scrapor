@@ -22,6 +22,7 @@ type AdsFields = {
   exoZoneMobileSticky: string | null;
   exoZonePopunder: string | null;
   exoZoneMidList: string | null;
+  exoZoneMidLeaderboard: string | null;
   exoZoneInvideo: string | null;
   juicyAdsSiteId: string | null;
   juicyAdsZoneBanner: string | null;
@@ -32,11 +33,15 @@ type AdsFields = {
   twinRedZoneBanner: string | null;
   twinRedZoneMid: string | null;
   twinRedZoneInvideo: string | null;
+  kadamDomain: string | null;
+  kadamBlockBanner: string | null;
+  kadamBlockMid: string | null;
   stripchatWidgetId: string | null;
   stripchatAffiliateUrl: string | null;
   adsPopunderEnabled: boolean;
   adsJuicyEnabled: boolean;
   adsTwinRedEnabled: boolean;
+  adsKadamEnabled: boolean;
   adsCamWidgetEnabled: boolean;
 };
 
@@ -64,6 +69,7 @@ export default function WebsiteAdsForm({
     exoZoneMobileSticky: initial.exoZoneMobileSticky || "",
     exoZonePopunder: initial.exoZonePopunder || "",
     exoZoneMidList: initial.exoZoneMidList || "",
+    exoZoneMidLeaderboard: initial.exoZoneMidLeaderboard || "",
     exoZoneInvideo: initial.exoZoneInvideo || "",
     juicyAdsSiteId: initial.juicyAdsSiteId || "",
     juicyAdsZoneBanner: initial.juicyAdsZoneBanner || "",
@@ -74,11 +80,15 @@ export default function WebsiteAdsForm({
     twinRedZoneBanner: initial.twinRedZoneBanner || "",
     twinRedZoneMid: initial.twinRedZoneMid || "",
     twinRedZoneInvideo: initial.twinRedZoneInvideo || "",
+    kadamDomain: initial.kadamDomain || "",
+    kadamBlockBanner: initial.kadamBlockBanner || "",
+    kadamBlockMid: initial.kadamBlockMid || "",
     stripchatWidgetId: initial.stripchatWidgetId || "",
     stripchatAffiliateUrl: initial.stripchatAffiliateUrl || "",
     adsPopunderEnabled: initial.adsPopunderEnabled,
     adsJuicyEnabled: initial.adsJuicyEnabled,
     adsTwinRedEnabled: initial.adsTwinRedEnabled,
+    adsKadamEnabled: initial.adsKadamEnabled,
     adsCamWidgetEnabled: initial.adsCamWidgetEnabled,
   });
   const [error, setError] = useState<string | null>(null);
@@ -115,6 +125,7 @@ export default function WebsiteAdsForm({
           exoZoneMobileSticky: empty(form.exoZoneMobileSticky),
           exoZonePopunder: empty(form.exoZonePopunder),
           exoZoneMidList: empty(form.exoZoneMidList),
+          exoZoneMidLeaderboard: empty(form.exoZoneMidLeaderboard),
           exoZoneInvideo: empty(form.exoZoneInvideo),
           juicyAdsSiteId: empty(form.juicyAdsSiteId),
           juicyAdsZoneBanner: empty(form.juicyAdsZoneBanner),
@@ -125,11 +136,15 @@ export default function WebsiteAdsForm({
           twinRedZoneBanner: empty(form.twinRedZoneBanner),
           twinRedZoneMid: empty(form.twinRedZoneMid),
           twinRedZoneInvideo: empty(form.twinRedZoneInvideo),
+          kadamDomain: empty(form.kadamDomain),
+          kadamBlockBanner: empty(form.kadamBlockBanner),
+          kadamBlockMid: empty(form.kadamBlockMid),
           stripchatWidgetId: empty(form.stripchatWidgetId),
           stripchatAffiliateUrl: empty(form.stripchatAffiliateUrl),
           adsPopunderEnabled: form.adsPopunderEnabled,
           adsJuicyEnabled: form.adsJuicyEnabled,
           adsTwinRedEnabled: form.adsTwinRedEnabled,
+          adsKadamEnabled: form.adsKadamEnabled,
           adsCamWidgetEnabled: form.adsCamWidgetEnabled,
         }),
       });
@@ -239,9 +254,10 @@ export default function WebsiteAdsForm({
             ["exoZoneVideoFullscreen", "Desktop fullpage interstitial"],
             ["exoZoneMobileFullscreen", "Mobile fullpage interstitial (phone only)"],
             ["exoZoneGridNative", "In-grid Multi-Format (type 38; class is set automatically)"],
-            ["exoZoneMidList", "Mid-feed zone (dedicated banner ID; leave empty until you create one)"],
+            ["exoZoneMidList", "Mid-feed 300×250 (mobile / fallback)"],
+            ["exoZoneMidLeaderboard", "Mid-feed leaderboard 728×90 (md+ desktop; optional)"],
             ["exoZoneInvideo", "In-video Exo zone (only used when set; does not reuse the sidebar)"],
-            ["exoZoneMobileSticky", "Mobile sticky banner"],
+            ["exoZoneMobileSticky", "Mobile sticky banner 320×50"],
             ["exoZonePopunder", "Popunder (session-capped on first video play)"],
           ] as const
         ).map(([key, label]) => (
@@ -264,10 +280,55 @@ export default function WebsiteAdsForm({
       <fieldset className="space-y-4 border-t border-zinc-800 pt-4">
         <legend className="text-sm font-medium text-zinc-200">Automatic fallbacks</legend>
         <p className="text-xs leading-relaxed text-zinc-500">
-          Banner slots try Exo, then Juicy (if enabled), then TwinRed (if enabled). In-video tries
-          Juicy → Exo → TwinRed 300×100. Empty Exo/Juicy slots hide after ~6s. Pre-roll uses the
-          VAST backup tag (TwinRed) when the primary is empty.
+          Banner slots try Exo → Juicy (if enabled) → Kadam (if enabled) → TwinRed (if enabled).
+          In-video tries Juicy → Exo → TwinRed 300×100. Empty network slots keep a house creative.
+          Pre-roll uses the VAST backup tag when the primary is empty.
         </p>
+      </fieldset>
+
+      <fieldset className="space-y-4 border-t border-zinc-800 pt-4">
+        <legend className="text-sm font-medium text-zinc-200">Kadam (Display Ads banners)</legend>
+        <label className="flex items-center gap-2 text-sm text-zinc-300">
+          <input
+            type="checkbox"
+            checked={form.adsKadamEnabled}
+            onChange={(e) => set("adsKadamEnabled", e.target.checked)}
+            className="rounded border-zinc-600"
+          />
+          Enable Kadam banner backup
+        </label>
+        <p className="text-xs leading-relaxed text-zinc-500">
+          Create Display Ads blocks in Kadam (type <code className="text-zinc-400">bn</code>). Paste
+          the block <strong className="font-medium text-zinc-400">id</strong> and request{" "}
+          <strong className="font-medium text-zinc-400">domain</strong> from the generated tag.
+        </p>
+        <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-400">Kadam domain</span>
+          <input
+            value={form.kadamDomain}
+            onChange={(e) => set("kadamDomain", e.target.value)}
+            className={inputClass}
+            placeholder="hdbcode.com"
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-400">Kadam banner block (300×250 — sidebar / sticky)</span>
+          <input
+            value={form.kadamBlockBanner}
+            onChange={(e) => set("kadamBlockBanner", e.target.value)}
+            className={inputClass}
+            placeholder="VDOuge331256"
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-400">Kadam mid-feed block (optional)</span>
+          <input
+            value={form.kadamBlockMid}
+            onChange={(e) => set("kadamBlockMid", e.target.value)}
+            className={inputClass}
+            placeholder="Leave empty to reuse banner block"
+          />
+        </label>
       </fieldset>
 
       <fieldset className="space-y-4 border-t border-zinc-800 pt-4">

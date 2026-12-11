@@ -126,6 +126,14 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           insClass={site.exoInsClass}
           juicyZoneId={site.juicyAdsZoneBanner}
           juicyEnabled={site.adsJuicyEnabled}
+          kadamBlockId={site.kadamBlockBanner}
+          kadamDomain={site.kadamDomain}
+          kadamEnabled={site.adsKadamEnabled}
+          brand={{
+            name: site.name,
+            logoKey: site.logoKey,
+            primaryColor: site.primaryColor,
+          }}
         />
       )}
       <ClientErrorReporter />

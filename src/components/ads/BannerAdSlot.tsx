@@ -7,7 +7,7 @@ import { renderWaterfallIns } from "@/lib/render-waterfall-ins";
 import { useAdWaterfall } from "@/lib/use-ad-waterfall";
 
 /**
- * Banner slot with Exo ↔ Juicy waterfall (+ optional tertiary Exo zone).
+ * Banner slot with Exo ↔ Juicy → Kadam → TwinRed waterfall.
  *
  * Loading and filled share one DOM tree so the live <ins>/iframe is never
  * remounted when fill is detected. A house placeholder stays visible while
@@ -18,8 +18,11 @@ export default function BannerAdSlot({
   juicyZoneId,
   exoSecondaryZoneId,
   twinRedZoneId,
+  kadamBlockId,
+  kadamDomain,
   juicyEnabled = true,
   twinRedEnabled = false,
+  kadamEnabled = false,
   insClass = EXO_INS_CLASS,
   preferJuicy = false,
   minHeight = 90,
@@ -36,8 +39,11 @@ export default function BannerAdSlot({
   juicyZoneId?: string | null;
   exoSecondaryZoneId?: string | null;
   twinRedZoneId?: string | null;
+  kadamBlockId?: string | null;
+  kadamDomain?: string | null;
   juicyEnabled?: boolean;
   twinRedEnabled?: boolean;
+  kadamEnabled?: boolean;
   insClass?: string | null;
   preferJuicy?: boolean;
   minHeight?: number;
@@ -56,8 +62,11 @@ export default function BannerAdSlot({
     juicyZoneId,
     exoSecondaryZoneId,
     twinRedZoneId,
+    kadamBlockId,
+    kadamDomain,
     juicyEnabled,
     twinRedEnabled,
+    kadamEnabled,
     preferJuicy,
     insClass,
     width,
@@ -69,6 +78,8 @@ export default function BannerAdSlot({
     placement,
   });
 
+  const houseVariant = width >= 600 || height <= 100 ? "leaderboard" : "banner";
+
   if (steps.length === 0) {
     if (!showHouseOnEmpty) return null;
     return (
@@ -76,8 +87,11 @@ export default function BannerAdSlot({
         {label && (
           <span className="mb-1 text-[10px] uppercase tracking-wide text-zinc-600">Advertisement</span>
         )}
-        <div style={{ width: "100%", height: Math.max(height, minHeight) }}>
-          <HouseAdPlaceholder brand={brand} variant="banner" className="rounded-lg" />
+        <div
+          className="overflow-hidden rounded-lg"
+          style={{ width: "100%", height: Math.max(height, minHeight) }}
+        >
+          <HouseAdPlaceholder brand={brand} variant={houseVariant} />
         </div>
       </div>
     );
@@ -94,10 +108,10 @@ export default function BannerAdSlot({
       {label && (
         <span className="mb-1 text-[10px] uppercase tracking-wide text-zinc-600">Advertisement</span>
       )}
-      <div className="relative w-full overflow-hidden" style={{ height: reserveH }}>
+      <div className="relative w-full overflow-hidden rounded-lg" style={{ height: reserveH }}>
         {showHouse && (
-          <div className="absolute inset-0 z-0">
-            <HouseAdPlaceholder brand={brand} variant="banner" className="rounded-lg" />
+          <div className="absolute inset-0 z-0 overflow-hidden">
+            <HouseAdPlaceholder brand={brand} variant={houseVariant} />
           </div>
         )}
         {!hidden && (

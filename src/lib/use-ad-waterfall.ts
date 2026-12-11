@@ -10,7 +10,8 @@ import { juicyFillRoot } from "@/lib/juicy-ads";
 export type AdWaterfallStep =
   | { kind: "juicy"; zoneId: string; width: number; height: number }
   | { kind: "exo"; zoneId: string; width?: number; height?: number; insClass?: string | null }
-  | { kind: "twinred"; zoneId: string; width: number; height: number };
+  | { kind: "twinred"; zoneId: string; width: number; height: number }
+  | { kind: "kadam"; zoneId: string; domain: string; width: number; height: number };
 
 type State = "loading" | "filled" | "hidden";
 
@@ -106,14 +107,23 @@ export function useAdWaterfall(
         }
       }
 
-      // Juicy loads inside its own frame (see JuicyFrame). Never inject jads.js here.
-      // TwinRed banners use adlib.js (not /tag); do not health-probe /tag for them.
+      // Juicy / TwinRed / Kadam load inside isolated frames. Never inject their
+      // scripts into the page React tree.
       if (step.kind === "exo") serveExoAds();
 
+      let kadamEmpty = false;
+      const onMessage = (ev: MessageEvent) => {
+        const data = ev.data as { source?: string; empty?: boolean; id?: string } | null;
+        if (!data || data.source !== "kadam-slot" || !data.empty) return;
+        if (step.kind === "kadam" && data.id === step.zoneId) kadamEmpty = true;
+      };
+      if (step.kind === "kadam") window.addEventListener("message", onMessage);
+
       const empty = await watchAdFill(() => juicyFillRoot(insRef.current), { timeoutMs });
+      if (step.kind === "kadam") window.removeEventListener("message", onMessage);
       if (cancelled) return;
 
-      if (!empty) {
+      if (!empty && !kadamEmpty) {
         setState("filled");
         report("slot_filled", { network: step.kind, zone_id: step.zoneId });
         return;

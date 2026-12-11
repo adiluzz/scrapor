@@ -80,6 +80,8 @@ model Site {
   exoZoneMobileSticky     String?
   exoZonePopunder         String?
   exoZoneMidList          String?
+  /// Exo 728×90 leaderboard for mid-feed on md+ (falls back to midList if empty).
+  exoZoneMidLeaderboard   String?
   /// Exo banner zone for in-video overlay when Juicy invideo has no fill.
   exoZoneInvideo          String?
   juicyAdsSiteId          String?
@@ -99,9 +101,16 @@ model Site {
   twinRedZoneInvideo      String?
   stripchatWidgetId       String?
   stripchatAffiliateUrl   String?
+  /// Kadam Display Ads request domain (host from the generated tag).
+  kadamDomain             String?
+  /// Kadam 300×250 Display Ads block id (sidebar / under-player / sticky).
+  kadamBlockBanner        String?
+  /// Kadam mid-feed block id (300×250 mobile / 728×90 desktop when sized in Kadam).
+  kadamBlockMid           String?
   adsPopunderEnabled      Boolean  @default(true)
   adsJuicyEnabled         Boolean  @default(true)
   adsTwinRedEnabled       Boolean  @default(false)
+  adsKadamEnabled         Boolean  @default(false)
   adsCamWidgetEnabled     Boolean  @default(true)
 
   createdAt    DateTime             @default(now())

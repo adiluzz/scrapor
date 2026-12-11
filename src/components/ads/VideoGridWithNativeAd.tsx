@@ -12,14 +12,19 @@ type SiteAds = {
   exoInsClass?: string | null;
   exoZoneGridNative?: string | null;
   exoZoneMidList?: string | null;
+  exoZoneMidLeaderboard?: string | null;
   exoZoneUnderPlayer?: string | null;
   juicyAdsZoneNative?: string | null;
   juicyAdsZoneBanner?: string | null;
   juicyAdsZoneMid?: string | null;
   twinRedZoneMid?: string | null;
   twinRedZoneBanner?: string | null;
+  kadamBlockBanner?: string | null;
+  kadamBlockMid?: string | null;
+  kadamDomain?: string | null;
   adsJuicyEnabled?: boolean;
   adsTwinRedEnabled?: boolean;
+  adsKadamEnabled?: boolean;
 };
 
 function siteBrand(site: SiteAds): AdBrand | null {
@@ -31,39 +36,80 @@ function siteBrand(site: SiteAds): AdBrand | null {
   };
 }
 
-/** One mid-feed banner. A dedicated zone is required so the in-grid tile is not requested again. */
+/** Mid-feed: 300×250 on mobile, 728×90 leaderboard from md up. */
 function MidBannerRow({
   midZone,
+  midLeaderboardZone,
   juicyBanner,
   twinRedZone,
+  kadamBlockMid,
+  kadamBlockBanner,
+  kadamDomain,
   juicyOn,
   twinRedOn,
+  kadamOn,
   insClass,
   brand,
 }: {
   midZone: string;
+  midLeaderboardZone?: string | null;
   juicyBanner?: string | null;
   twinRedZone?: string | null;
+  kadamBlockMid?: string | null;
+  kadamBlockBanner?: string | null;
+  kadamDomain?: string | null;
   juicyOn: boolean;
   twinRedOn: boolean;
+  kadamOn: boolean;
   insClass?: string | null;
   brand?: AdBrand | null;
 }) {
-  // Native 300×250, centered. House placeholder while probing / on no-fill.
+  const leaderboardZone = midLeaderboardZone || midZone;
+  const kadamMid = kadamBlockMid || kadamBlockBanner;
+
   return (
-    <AdZone
-      zoneId={midZone}
-      insClass={insClass}
-      minHeight={90}
-      label
-      className="my-1 mx-auto max-w-[300px]"
-      juicyFallbackZoneId={juicyBanner}
-      twinRedFallbackZoneId={twinRedZone}
-      juicyEnabled={juicyOn && Boolean(juicyBanner)}
-      twinRedEnabled={twinRedOn}
-      placement="mid_feed"
-      brand={brand}
-    />
+    <div className="col-span-full my-1 w-full">
+      <div className="mx-auto w-full max-w-[300px] md:hidden">
+        <AdZone
+          zoneId={midZone}
+          insClass={insClass}
+          width={300}
+          height={250}
+          minHeight={90}
+          label
+          juicyFallbackZoneId={juicyBanner}
+          twinRedFallbackZoneId={twinRedZone}
+          kadamBlockId={kadamMid}
+          kadamDomain={kadamDomain}
+          kadamEnabled={kadamOn && Boolean(kadamMid)}
+          juicyEnabled={juicyOn && Boolean(juicyBanner)}
+          twinRedEnabled={twinRedOn}
+          placement="mid_feed"
+          brand={brand}
+          className="mx-auto"
+        />
+      </div>
+      <div className="mx-auto hidden w-full max-w-[728px] md:block">
+        <AdZone
+          zoneId={leaderboardZone}
+          insClass={insClass}
+          width={728}
+          height={90}
+          minHeight={90}
+          label
+          juicyFallbackZoneId={juicyBanner}
+          twinRedFallbackZoneId={twinRedZone}
+          kadamBlockId={kadamMid}
+          kadamDomain={kadamDomain}
+          kadamEnabled={kadamOn && Boolean(kadamMid)}
+          juicyEnabled={juicyOn && Boolean(juicyBanner)}
+          twinRedEnabled={twinRedOn}
+          placement="mid_feed_leaderboard"
+          brand={brand}
+          className="mx-auto"
+        />
+      </div>
+    </div>
   );
 }
 
@@ -86,6 +132,7 @@ export default function VideoGridWithNativeAd({
   const showMidRow = Boolean(midZone) && videos.length >= 6;
   const juicyOn = site.adsJuicyEnabled !== false;
   const twinRedOn = Boolean(site.adsTwinRedEnabled);
+  const kadamOn = Boolean(site.adsKadamEnabled);
   const juicyTileZone = site.juicyAdsZoneNative;
   const tileZone = site.exoZoneGridNative;
   const brand = siteBrand(site);
@@ -94,10 +141,15 @@ export default function VideoGridWithNativeAd({
     showMidRow && midZone ? (
       <MidBannerRow
         midZone={midZone}
+        midLeaderboardZone={site.exoZoneMidLeaderboard}
         juicyBanner={site.juicyAdsZoneMid}
         twinRedZone={site.twinRedZoneMid || site.twinRedZoneBanner}
+        kadamBlockMid={site.kadamBlockMid}
+        kadamBlockBanner={site.kadamBlockBanner}
+        kadamDomain={site.kadamDomain}
         juicyOn={juicyOn}
         twinRedOn={twinRedOn}
+        kadamOn={kadamOn}
         insClass={site.exoInsClass}
         brand={brand}
       />

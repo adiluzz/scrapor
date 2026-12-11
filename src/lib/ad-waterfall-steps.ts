@@ -1,4 +1,5 @@
 import type { AdWaterfallStep } from "@/lib/use-ad-waterfall";
+import { kadamBlockId, kadamDomainHost } from "@/lib/kadam";
 import { twinRedZoneId } from "@/lib/twin-red";
 
 function twinRedStep(
@@ -9,6 +10,18 @@ function twinRedStep(
   const zoneId = twinRedZoneId(raw);
   if (!zoneId) return null;
   return { kind: "twinred", zoneId, width, height };
+}
+
+function kadamStep(
+  blockRaw: string | null | undefined,
+  domainRaw: string | null | undefined,
+  width: number,
+  height: number
+): AdWaterfallStep | null {
+  const zoneId = kadamBlockId(blockRaw);
+  const domain = kadamDomainHost(domainRaw);
+  if (!zoneId || !domain) return null;
+  return { kind: "kadam", zoneId, domain, width, height };
 }
 
 /** Build ordered waterfall steps for in-video overlay slots. */
@@ -70,6 +83,9 @@ export function buildCornerAdSteps(opts: {
   juicyBannerZoneId?: string | null;
   twinRedZoneId?: string | null;
   twinRedEnabled?: boolean;
+  kadamBlockId?: string | null;
+  kadamDomain?: string | null;
+  kadamEnabled?: boolean;
   exoInsClass?: string | null;
   width?: number;
   height?: number;
@@ -88,6 +104,10 @@ export function buildCornerAdSteps(opts: {
   if (opts.juicyBannerZoneId && opts.juicyBannerZoneId !== opts.juicyZoneId) {
     steps.push({ kind: "juicy", zoneId: opts.juicyBannerZoneId, width: 300, height: 250 });
   }
+  if (opts.kadamEnabled) {
+    const kd = kadamStep(opts.kadamBlockId, opts.kadamDomain, w, h);
+    if (kd) steps.push(kd);
+  }
   if (opts.twinRedEnabled) {
     const tr = twinRedStep(opts.twinRedZoneId, w, h);
     if (tr) steps.push(tr);
@@ -96,14 +116,17 @@ export function buildCornerAdSteps(opts: {
   return steps;
 }
 
-/** Build BannerAdSlot waterfall (Exo ↔ Juicy ↔ TwinRed with optional tertiary Exo zone). */
+/** Build BannerAdSlot waterfall: Exo ↔ Juicy → Kadam → TwinRed (+ optional 2nd Exo). */
 export function buildBannerAdSteps(opts: {
   exoZoneId?: string | null;
   juicyZoneId?: string | null;
   exoSecondaryZoneId?: string | null;
   twinRedZoneId?: string | null;
+  kadamBlockId?: string | null;
+  kadamDomain?: string | null;
   juicyEnabled?: boolean;
   twinRedEnabled?: boolean;
+  kadamEnabled?: boolean;
   preferJuicy?: boolean;
   insClass?: string | null;
   width?: number;
@@ -135,6 +158,11 @@ export function buildBannerAdSteps(opts: {
       height: h,
       insClass,
     });
+  }
+
+  if (opts.kadamEnabled) {
+    const kd = kadamStep(opts.kadamBlockId, opts.kadamDomain, w, h);
+    if (kd) steps.push(kd);
   }
 
   if (opts.twinRedEnabled) {

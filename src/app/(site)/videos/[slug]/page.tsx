@@ -168,12 +168,16 @@ export default async function VideoPage({
             enabled={
               site.adsJuicyEnabled ||
               site.adsTwinRedEnabled ||
+              site.adsKadamEnabled ||
               Boolean(site.exoZoneHome || site.exoZoneUnderPlayer)
             }
             exoFallbackZoneId={site.exoZoneHome ?? site.exoZoneUnderPlayer}
             juicyBannerZoneId={site.adsJuicyEnabled ? site.juicyAdsZoneBanner : null}
             twinRedZoneId={site.twinRedZoneBanner}
             twinRedEnabled={site.adsTwinRedEnabled}
+            kadamBlockId={site.kadamBlockBanner}
+            kadamDomain={site.kadamDomain}
+            kadamEnabled={site.adsKadamEnabled}
             exoInsClass={site.exoInsClass}
           />
         </>
@@ -226,6 +230,9 @@ export default async function VideoPage({
               storyboard={storyboard}
               heatmap={heatmap}
               invideoZoneId={site.adsJuicyEnabled && !adminPreview ? site.juicyAdsZoneInvideo : null}
+              invideoJuicyBannerZoneId={
+                site.adsJuicyEnabled && !adminPreview ? site.juicyAdsZoneBanner : null
+              }
               invideoExoFallbackZoneId={!adminPreview ? site.exoZoneInvideo : null}
               invideoExoBannerZoneId={
                 !adminPreview ? site.exoZoneUnderPlayer ?? site.exoZoneHome : null
@@ -310,6 +317,9 @@ export default async function VideoPage({
                 insClass={site.exoInsClass}
                 juicyFallbackZoneId={site.juicyAdsZoneBanner}
                 twinRedFallbackZoneId={site.twinRedZoneBanner}
+                kadamBlockId={site.kadamBlockBanner}
+                kadamDomain={site.kadamDomain}
+                kadamEnabled={site.adsKadamEnabled}
                 juicyEnabled={site.adsJuicyEnabled}
                 twinRedEnabled={site.adsTwinRedEnabled}
                 preferJuicy={site.adsJuicyEnabled}
@@ -337,7 +347,13 @@ export default async function VideoPage({
                     : site.exoZoneHome && site.exoZoneHome !== site.exoZoneUnderPlayer
                       ? site.exoZoneHome
                       : null;
-                if (!second && !(site.adsTwinRedEnabled && (site.twinRedZoneMid || site.twinRedZoneBanner))) {
+                const hasKadam =
+                  site.adsKadamEnabled && Boolean(site.kadamBlockMid || site.kadamBlockBanner);
+                if (
+                  !second &&
+                  !(site.adsTwinRedEnabled && (site.twinRedZoneMid || site.twinRedZoneBanner)) &&
+                  !hasKadam
+                ) {
                   return null;
                 }
                 return (
@@ -346,6 +362,9 @@ export default async function VideoPage({
                     insClass={site.exoInsClass}
                     juicyFallbackZoneId={site.adsJuicyEnabled ? site.juicyAdsZoneMid : null}
                     twinRedFallbackZoneId={site.twinRedZoneMid || site.twinRedZoneBanner}
+                    kadamBlockId={site.kadamBlockMid || site.kadamBlockBanner}
+                    kadamDomain={site.kadamDomain}
+                    kadamEnabled={site.adsKadamEnabled}
                     juicyEnabled={site.adsJuicyEnabled}
                     twinRedEnabled={site.adsTwinRedEnabled}
                     preferJuicy={site.adsJuicyEnabled}

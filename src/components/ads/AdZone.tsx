@@ -12,11 +12,16 @@ export default function AdZone({
   zoneId,
   className = "",
   minHeight,
+  width = 300,
+  height = 250,
   label = false,
   insClass = EXO_INS_CLASS,
   juicyFallbackZoneId,
   exoSecondaryZoneId,
   twinRedFallbackZoneId,
+  kadamBlockId,
+  kadamDomain,
+  kadamEnabled = false,
   juicyEnabled = true,
   twinRedEnabled = false,
   preferJuicy = false,
@@ -27,12 +32,17 @@ export default function AdZone({
   zoneId?: string | null;
   className?: string;
   minHeight?: number;
+  width?: number;
+  height?: number;
   label?: boolean;
   insClass?: string | null;
   juicyFallbackZoneId?: string | null;
   /** Extra Exo zone (e.g. home banner) when under-player + Juicy both empty. */
   exoSecondaryZoneId?: string | null;
   twinRedFallbackZoneId?: string | null;
+  kadamBlockId?: string | null;
+  kadamDomain?: string | null;
+  kadamEnabled?: boolean;
   juicyEnabled?: boolean;
   twinRedEnabled?: boolean;
   preferJuicy?: boolean;
@@ -42,7 +52,14 @@ export default function AdZone({
 }) {
   const hasTwin =
     Boolean(twinRedEnabled) && Boolean(twinRedZoneId(twinRedFallbackZoneId));
-  if (!zoneId && !(juicyEnabled && juicyFallbackZoneId) && !hasTwin && !showHouseOnEmpty) {
+  const hasKadam = Boolean(kadamEnabled && kadamBlockId && kadamDomain);
+  if (
+    !zoneId &&
+    !(juicyEnabled && juicyFallbackZoneId) &&
+    !hasTwin &&
+    !hasKadam &&
+    !showHouseOnEmpty
+  ) {
     return null;
   }
 
@@ -52,11 +69,16 @@ export default function AdZone({
       juicyZoneId={juicyFallbackZoneId}
       exoSecondaryZoneId={exoSecondaryZoneId}
       twinRedZoneId={twinRedFallbackZoneId}
+      kadamBlockId={kadamBlockId}
+      kadamDomain={kadamDomain}
+      kadamEnabled={kadamEnabled}
       juicyEnabled={juicyEnabled}
       twinRedEnabled={twinRedEnabled}
       insClass={insClass}
       preferJuicy={preferJuicy}
       minHeight={minHeight ?? 90}
+      width={width}
+      height={height}
       label={label}
       className={className}
       placement={placement}

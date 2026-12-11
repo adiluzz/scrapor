@@ -7,8 +7,8 @@ import { renderWaterfallIns } from "@/lib/render-waterfall-ins";
 import { useAdWaterfall } from "@/lib/use-ad-waterfall";
 
 /**
- * Dismissible floating corner ad with Juicy → Exo → Juicy banner waterfall.
- * Hidden until filled; never shows an empty box.
+ * Dismissible floating corner ad.
+ * Juicy → Exo → Juicy banner → Kadam → TwinRed. Probes on-page for viewability.
  */
 export default function FloatingCornerAd({
   zoneId,
@@ -17,6 +17,9 @@ export default function FloatingCornerAd({
   juicyBannerZoneId,
   twinRedZoneId,
   twinRedEnabled = false,
+  kadamBlockId,
+  kadamDomain,
+  kadamEnabled = false,
   exoInsClass = EXO_INS_CLASS,
 }: {
   zoneId?: string | null;
@@ -25,6 +28,9 @@ export default function FloatingCornerAd({
   juicyBannerZoneId?: string | null;
   twinRedZoneId?: string | null;
   twinRedEnabled?: boolean;
+  kadamBlockId?: string | null;
+  kadamDomain?: string | null;
+  kadamEnabled?: boolean;
   exoInsClass?: string | null;
 }) {
   const [dismissed, setDismissed] = useState(false);
@@ -44,6 +50,9 @@ export default function FloatingCornerAd({
     juicyBannerZoneId,
     twinRedZoneId,
     twinRedEnabled,
+    kadamBlockId,
+    kadamDomain,
+    kadamEnabled,
     exoInsClass,
   });
 

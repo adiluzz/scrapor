@@ -34,9 +34,17 @@ export function hasVisibleAdCreative(el: HTMLElement): boolean {
     }
   }
 
-  // Juicy sometimes renders native ads as large clickable anchors.
-  for (const a of el.querySelectorAll("a[href]")) {
-    const href = a.getAttribute("href") || "";
+  // Exo native / multi-format widgets often use empty href + real-href.
+  for (const node of el.querySelectorAll(
+    ".exo-native-widget, .msg-native-widget, .exo-native-widget-item, .msg-native-widget-item, [real-href]"
+  )) {
+    const rect = (node as HTMLElement).getBoundingClientRect();
+    if (rect.width >= 40 && rect.height >= MIN_CREATIVE_PX) return true;
+  }
+
+  // Juicy (and some Exo) native ads as large clickable anchors.
+  for (const a of el.querySelectorAll("a[href], a[real-href]")) {
+    const href = a.getAttribute("href") || a.getAttribute("real-href") || "";
     if (!href || href === "#") continue;
     const rect = a.getBoundingClientRect();
     if (rect.width >= 40 && rect.height >= MIN_CREATIVE_PX) return true;

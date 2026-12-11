@@ -119,7 +119,13 @@ export function useAdWaterfall(
       };
       if (step.kind === "kadam") window.addEventListener("message", onMessage);
 
-      const empty = await watchAdFill(() => juicyFillRoot(insRef.current), { timeoutMs });
+      // Exo native widgets often mount as siblings of `<ins>`, not inside it.
+      const empty = await watchAdFill(() => {
+        const root = juicyFillRoot(insRef.current);
+        if (!root) return null;
+        if (step.kind === "exo") return root.parentElement ?? root;
+        return root;
+      }, { timeoutMs });
       if (step.kind === "kadam") window.removeEventListener("message", onMessage);
       if (cancelled) return;
 

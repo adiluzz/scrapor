@@ -102,15 +102,24 @@ export default function BannerAdSlot({
   const reserveH = Math.max(height, minHeight);
   const stepKey = `${stepIndex}-${step?.kind}-${step?.zoneId}`;
   const showHouse = !filled;
+  // Keep network creatives at full opacity while probing (Exo viewability).
+  // House sits on top until fill is detected; native Exo units may be taller
+  // than the reserved shell, so grow once filled instead of clipping.
+  const shellStyle = filled
+    ? { minHeight: reserveH }
+    : { height: reserveH, minHeight: reserveH };
 
   return (
     <div className={`ad-slot ${className}`} style={{ maxWidth: width, width: "100%" }}>
       {label && (
         <span className="mb-1 text-[10px] uppercase tracking-wide text-zinc-600">Advertisement</span>
       )}
-      <div className="relative w-full overflow-hidden rounded-lg" style={{ height: reserveH }}>
+      <div
+        className={`relative w-full rounded-lg ${filled ? "overflow-visible" : "overflow-hidden"}`}
+        style={shellStyle}
+      >
         {showHouse && (
-          <div className="absolute inset-0 z-0 overflow-hidden">
+          <div className="absolute inset-0 z-20 overflow-hidden">
             <HouseAdPlaceholder brand={brand} variant={houseVariant} />
           </div>
         )}
@@ -119,7 +128,7 @@ export default function BannerAdSlot({
             className={
               filled
                 ? "relative z-10 h-full w-full"
-                : "pointer-events-none absolute inset-0 z-10 opacity-0"
+                : "pointer-events-none absolute inset-0 z-10"
             }
             aria-hidden={!filled}
           >

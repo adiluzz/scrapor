@@ -77,7 +77,7 @@ export default function BannerAdSlot({
           ? `ad-slot ${className}`
           : `pointer-events-none relative h-0 w-full overflow-visible ${className}`
       }
-      style={filled ? undefined : { width }}
+      style={filled ? { maxWidth: width } : { width }}
       aria-hidden={!filled}
     >
       {label && (

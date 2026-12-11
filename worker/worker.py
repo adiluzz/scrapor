@@ -161,6 +161,10 @@ SCRAPE_QUEUE_RESCAN_SEC = int(os.environ.get("SCRAPE_QUEUE_RESCAN_SEC", "60"))
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(ROOT, "uploads"))
 # Optional HTTP(S) proxy for source downloads (or use docker-compose.vpn.yml).
 SCRAPE_PROXY = os.environ.get("SCRAPE_HTTP_PROXY") or os.environ.get("HTTPS_PROXY") or ""
+# SOCKS5 via Gluetun for ffmpeg HLS (HTTP proxy breaks TLS on xhcdn). Same Nord tunnel.
+SCRAPE_SOCKS_PROXY = (
+    os.environ.get("SCRAPE_SOCKS_PROXY") or os.environ.get("ALL_PROXY") or ""
+).strip()
 # Per-file wget / m3u8 attempt timeout (ParadiseHill parts can be 100MB+ on slow links).
 DOWNLOAD_TIMEOUT = int(os.environ.get("SCRAPE_DOWNLOAD_TIMEOUT_SEC", "900"))
 # ffmpeg concat / yt-dlp timeout (full multi-part merge or site extract).
@@ -170,10 +174,15 @@ DOWNLOAD_ATTEMPTS = max(1, int(os.environ.get("SCRAPE_DOWNLOAD_ATTEMPTS", "3")))
 DOWNLOAD_RETRY_DELAY_SEC = float(os.environ.get("SCRAPE_DOWNLOAD_RETRY_DELAY_SEC", "5"))
 # yt-dlp: best available video+audio; m3u8 fast path tries highest HLS rung first.
 YTDLP_FORMAT = "bestvideo+bestaudio/best"
-M3U8_QUALITIES = ("1080p", "720p", "480p", "240p")
+# Fallback rung order when the HLS template has no multi= quality list.
+# Cap at 1080p — 2160p is often advertised but too heavy for catalog ingest.
+M3U8_QUALITIES = ("1080p", "720p", "480p", "240p", "144p")
+_M3U8_QUALITY_PREF = ("1080p", "720p", "480p", "240p", "144p")
 # ParadiseHill CDN (vN.paradisehill.cc) returns 503 to NordVPN exits; download it
 # direct (no SCRAPE_HTTP_PROXY) when the worker uses proxy-mode VPN.
 _PH_CDN_HOST_RE = re.compile(r"(?:^|\.)paradisehill\.cc$", re.I)
+# XHamster media CDN: ffmpeg + Gluetun HTTP proxy fails TLS; use SOCKS5 instead.
+_XH_CDN_HOST_RE = re.compile(r"(?:^|\.)xhcdn\.com$", re.I)
 # CDN also rate-limits parallel connections (wget exit 8 → empty file). Serialize
 # PH media downloads across the worker's thread pool.
 _PH_CDN_CONCURRENCY = max(1, int(os.environ.get("SCRAPE_PH_CDN_CONCURRENCY", "1")))
@@ -185,6 +194,39 @@ _DOWNLOAD_UA = (
 )
 
 
+def _m3u8_qualities(m3u8: str) -> tuple[str, ...]:
+    """Prefer highest quality advertised in XHamster multi=… templates."""
+    m = re.search(r"multi=([^/&?#]+)", m3u8 or "", re.I)
+    if not m:
+        return M3U8_QUALITIES
+    available = {q.lower() for q in re.findall(r"(\d+p)", m.group(1), re.I)}
+    ordered = tuple(q for q in _M3U8_QUALITY_PREF if q in available)
+    return ordered or M3U8_QUALITIES
+
+
+def _socks_proxy_url(proxy_url: str) -> str | None:
+    """Normalize socks5://host:port for yt-dlp --proxy."""
+    raw = (proxy_url or "").strip()
+    if not raw:
+        return None
+    if "://" not in raw:
+        raw = f"socks5://{raw}"
+    parsed = urlparse(raw)
+    if not parsed.hostname:
+        return None
+    scheme = (parsed.scheme or "socks5").lower()
+    if not scheme.startswith("socks"):
+        return None
+    port = parsed.port or 1080
+    auth = ""
+    if parsed.username:
+        from urllib.parse import quote
+        user = quote(parsed.username, safe="")
+        password = quote(parsed.password or "", safe="")
+        auth = f"{user}:{password}@" if parsed.password is not None else f"{user}@"
+    return f"{scheme}://{auth}{parsed.hostname}:{port}"
+
+
 def _download_m3u8(
     m3u8: str,
     dest: str,
@@ -192,13 +234,56 @@ def _download_m3u8(
     timeout: int | None = None,
     duration_sec: int | float | None = None,
 ):
-    """Download XHamster-style HLS template URLs, preferring highest quality."""
+    """Download XHamster-style HLS template URLs, preferring highest quality.
+
+    xhcdn HLS cannot use Gluetun's HTTP proxy with ffmpeg (TLS errors). When a
+    SOCKS5 proxy is configured, download the selected m3u8 via yt-dlp through
+    that tunnel (same Nord VPN). Otherwise fall back to ffmpeg (direct / env).
+    """
     timeout = timeout if timeout is not None else DOWNLOAD_TIMEOUT
     last_result = None
-    for quality in M3U8_QUALITIES:
+    socks = _socks_proxy_url(SCRAPE_SOCKS_PROXY)
+    for quality in _m3u8_qualities(m3u8):
         stream_url = m3u8.replace("_TPL_", quality)
-        cmd = ["ffmpeg", "-y", "-i", stream_url, "-c", "copy", dest]
-        last_result = subprocess.run(cmd, capture_output=True, timeout=timeout, env=dl_env)
+        env = _dl_env_for_url(dl_env, stream_url)
+        if os.path.exists(dest):
+            try:
+                os.remove(dest)
+            except OSError:
+                pass
+
+        if _is_xhamster_cdn(stream_url) and socks:
+            # yt-dlp speaks SOCKS5; this ffmpeg build only has -http_proxy.
+            out_tmpl = os.path.join(os.path.dirname(dest) or ".", "dl.xh.%(ext)s")
+            for name in os.listdir(os.path.dirname(dest) or "."):
+                if name.startswith("dl.xh."):
+                    try:
+                        os.remove(os.path.join(os.path.dirname(dest) or ".", name))
+                    except OSError:
+                        pass
+            cmd = [
+                "yt-dlp", "--no-playlist", "--merge-output-format", "mp4",
+                "-f", "best",
+                "-o", out_tmpl,
+                "--socket-timeout", "30", "--retries", "3",
+                "--proxy", socks,
+                stream_url,
+            ]
+            last_result = subprocess.run(cmd, capture_output=True, timeout=timeout, env=env)
+            if not os.path.exists(dest):
+                for name in os.listdir(os.path.dirname(dest) or "."):
+                    if name.startswith("dl.xh."):
+                        shutil.move(os.path.join(os.path.dirname(dest) or ".", name), dest)
+                        break
+        else:
+            cmd = [
+                "ffmpeg", "-y",
+                "-user_agent", _DOWNLOAD_UA,
+                "-i", stream_url,
+                "-c", "copy", dest,
+            ]
+            last_result = subprocess.run(cmd, capture_output=True, timeout=timeout, env=env)
+
         ok, _reason = _download_looks_complete(dest, duration_sec)
         if ok:
             return True, last_result, quality
@@ -218,17 +303,37 @@ def _is_paradisehill_cdn(url: str) -> bool:
     return bool(_PH_CDN_HOST_RE.search(host))
 
 
+def _is_xhamster_cdn(url: str) -> bool:
+    """True for XHamster media CDN hosts (video-*.xhcdn.com, ic-*.xhcdn.com, …)."""
+    host = (urlparse(url or "").hostname or "").lower()
+    return bool(host and _XH_CDN_HOST_RE.search(host))
+
+
 def _dl_env_for_url(base_env: dict, url: str) -> dict:
-    """Drop HTTP(S) proxy for ParadiseHill CDN — NordVPN exits get HTTP 503 there."""
+    """Adjust proxy env per CDN: ParadiseHill direct; XHamster SOCKS5 (no HTTP proxy)."""
     env = base_env.copy()
     if _is_paradisehill_cdn(url):
+        # NordVPN exits get HTTP 503 from ParadiseHill media CDN — go direct.
         for key in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"):
             env.pop(key, None)
-        # Force direct connect even if a process-wide proxy is set.
         existing = env.get("NO_PROXY") or env.get("no_proxy") or ""
         bypass = "paradisehill.cc,.paradisehill.cc"
         env["NO_PROXY"] = f"{existing},{bypass}" if existing else bypass
         env["no_proxy"] = env["NO_PROXY"]
+        return env
+    if _is_xhamster_cdn(url):
+        # ffmpeg cannot use Gluetun's HTTP proxy for xhcdn HLS (TLS errors).
+        # Strip HTTP(S)_PROXY so -socks / ALL_PROXY SOCKS5 is used instead.
+        for key in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+            env.pop(key, None)
+        socks = SCRAPE_SOCKS_PROXY or env.get("ALL_PROXY") or env.get("all_proxy") or ""
+        if socks and "socks" in socks.lower():
+            env["ALL_PROXY"] = socks
+            env["all_proxy"] = socks
+        else:
+            env.pop("ALL_PROXY", None)
+            env.pop("all_proxy", None)
+        return env
     return env
 
 
@@ -295,31 +400,69 @@ def _disk_free_mb(path: str = "/tmp") -> int:
 
 def _min_download_bytes(duration_sec: int | float | None) -> int:
     """
-    Reject truncated downloads that still clear a tiny absolute floor.
+    Soft size hint for truncated downloads that still clear a tiny absolute floor.
 
     Failed/interrupted HLS often leaves 128KiB–512KiB stubs that used to pass
     the old 100KB check and get marked READY — those play as broken videos.
+
+    The duration-scaled value (~200 kbps) is a fast path only: many complete
+    low-bitrate encodes (esp. Eporner) land under it and must be accepted via
+    ffprobe duration instead of rejected as "too small".
     """
     floor = 2_000_000  # 2 MiB absolute minimum
     if duration_sec and float(duration_sec) > 0:
-        # ~200 kbps ≈ 25 KB/s — below any real 480p encode for the claimed length
+        # ~200 kbps ≈ 25 KB/s — typical 480p floor; not a hard reject threshold
         return max(floor, int(float(duration_sec) * 25_000))
     return floor
 
 
+def _duration_looks_complete(
+    path: str, duration_sec: int | float | None = None
+) -> tuple[bool, str]:
+    """
+    Verify a download by probed playable length when byte size is inconclusive.
+    Returns (ok, reason). reason is "" when ok.
+    """
+    probed = media.probe_duration(path)
+    if not probed:
+        return False, "unreadable"
+    if duration_sec and float(duration_sec) > 0:
+        expected = float(duration_sec)
+        if probed < expected * 0.5:
+            return False, f"duration too short (probed {probed:.0f}s vs expected {int(expected)}s)"
+        return True, ""
+    # No expected length — accept anything that probes as real video (>= 30s).
+    if probed >= 30:
+        return True, ""
+    return False, f"duration too short (probed {probed:.0f}s)"
+
+
 def _download_looks_complete(path: str, duration_sec: int | float | None = None) -> tuple[bool, str]:
-    """Return (ok, reason) after size (+ optional duration) sanity checks."""
+    """Return (ok, reason) after size (+ duration) sanity checks."""
     if not os.path.exists(path):
         return False, "missing"
     size = os.path.getsize(path)
+    # Absolute stub floor — interrupted HLS often leaves sub-2MiB junk.
+    if size < 2_000_000:
+        return False, f"too small ({size} bytes)"
+
     need = _min_download_bytes(duration_sec)
-    if size < need:
+    if size >= need:
+        # Size looks healthy; still catch truncated long downloads via probe.
+        if duration_sec and float(duration_sec) >= 120:
+            ok, reason = _duration_looks_complete(path, duration_sec)
+            if not ok and reason != "unreadable":
+                return False, reason
+        return True, "ok"
+
+    # Under the bitrate heuristic: do not reject on bytes alone. Complete
+    # low-quality encodes are often well below ~200 kbps for the claimed length.
+    ok, reason = _duration_looks_complete(path, duration_sec)
+    if ok:
+        return True, "ok"
+    if reason == "unreadable":
         return False, f"too small ({size} bytes, need >= {need})"
-    if duration_sec and float(duration_sec) >= 120:
-        probed = media.probe_duration(path)
-        if probed and probed < float(duration_sec) * 0.5:
-            return False, f"duration too short (probed {probed:.0f}s vs expected {int(duration_sec)}s)"
-    return True, "ok"
+    return False, reason
 
 
 def _download_eporner(page_url: str, dload_url: str, dest: str, dl_env: dict) -> tuple[bool, subprocess.CompletedProcess | None]:

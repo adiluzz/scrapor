@@ -1,8 +1,9 @@
-# Route scrape *source* traffic through NordVPN via Gluetun's HTTP proxy.
+# Route scrape *source* traffic through NordVPN via Gluetun proxies.
 #
 # Proxy mode (not network_mode) so the worker can still reach postgres/redis on
-# the Docker network, and so ParadiseHill CDN downloads can bypass the VPN —
-# NordVPN exits get HTTP 503 from vN.paradisehill.cc while the EC2 IP works.
+# the Docker network, and so ParadiseHill CDN can bypass the VPN (Nord exits get
+# HTTP 503 there). XHamster HTML uses the HTTP proxy; XHamster media (xhcdn) uses
+# SOCKS5 — ffmpeg's HTTP-proxy TLS breaks on that CDN.
 #
 # Setup:
 #   1. In Nord Account → NordVPN → Manual setup → Service credentials,
@@ -12,12 +13,13 @@
 #        NORDVPN_OPENVPN_PASSWORD=...
 #        NORDVPN_SERVER_COUNTRIES=Netherlands,Germany,France   # avoid US (age-verification)
 #        SCRAPE_HTTP_PROXY=http://gluetun:8888
+#        SCRAPE_SOCKS_PROXY=socks5://gluetun:1080
 #        COMPOSE_FILE=docker-compose.yml:docker-compose.vpn.yml
 #   3. Recreate:
 #        docker compose up -d gluetun worker
 #
 # To revert to direct (datacenter) IP:
-#        unset SCRAPE_HTTP_PROXY (or empty it) and `docker compose up -d worker`
+#        unset SCRAPE_HTTP_PROXY / SCRAPE_SOCKS_PROXY and `docker compose up -d worker`
 #        without this overlay — or keep gluetun running unused.
 #
 # Gluetun control API is on http://127.0.0.1:8000 (optional debugging).
@@ -36,8 +38,10 @@ services:
       OPENVPN_PASSWORD: ${NORDVPN_OPENVPN_PASSWORD:?Set NORDVPN_OPENVPN_PASSWORD in .env}
       # Non-US countries avoid xHamster's US state age-verification wall.
       SERVER_COUNTRIES: ${NORDVPN_SERVER_COUNTRIES:-Netherlands,Germany,France}
-      # HTTP proxy for the worker (SCRAPE_HTTP_PROXY=http://gluetun:8888).
+      # HTTP proxy for HTML scraping (SCRAPE_HTTP_PROXY=http://gluetun:8888).
       HTTPPROXY: "on"
+      # SOCKS5 for ffmpeg HLS to xhcdn (SCRAPE_SOCKS_PROXY=socks5://gluetun:1080).
+      SOCKS5_ENABLED: "on"
       # Allow postgres/redis/S3 on Docker-internal subnets without forcing VPN.
       FIREWALL_OUTBOUND_SUBNETS: ${DOCKER_INTERNAL_SUBNETS:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
       TZ: UTC
@@ -55,10 +59,12 @@ services:
 
   worker:
     # Stay on the compose network (do NOT use network_mode: service:gluetun) so
-    # ParadiseHill CDN can be fetched direct while xHamster/etc use the proxy.
+    # ParadiseHill CDN can be fetched direct while other sources use the proxies.
     environment:
       SCRAPE_HTTP_PROXY: ${SCRAPE_HTTP_PROXY:-http://gluetun:8888}
-      # Keep DB/Redis/S3/local off the proxy even if a shell exports HTTP_PROXY.
+      SCRAPE_SOCKS_PROXY: ${SCRAPE_SOCKS_PROXY:-socks5://gluetun:1080}
+      # Keep DB/Redis/S3/local off the HTTP proxy. paradisehill.cc: VPN exits get 503.
+      # xhcdn stays off NO_PROXY so media uses SOCKS5 (not direct EC2).
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,postgres,redis,gluetun,s3.amazonaws.com,.amazonaws.com,paradisehill.cc,.paradisehill.cc}
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1,postgres,redis,gluetun,s3.amazonaws.com,.amazonaws.com,paradisehill.cc,.paradisehill.cc}
     depends_on:

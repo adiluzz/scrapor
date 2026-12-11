@@ -34,16 +34,15 @@ function MidBannerRow({
   twinRedOn: boolean;
   insClass?: string | null;
 }) {
-  // No outer chrome: when the slot hides on no-fill, the row collapses fully.
-  // fillContainer scales the 300×250 creative across the grid width.
+  // No outer chrome when empty: BannerAdSlot returns null on no-fill.
+  // Native 300×250, centered — never upscale to the full grid width.
   return (
     <AdZone
       zoneId={midZone}
       insClass={insClass}
       minHeight={90}
       label
-      fillContainer
-      className="my-1"
+      className="my-1 mx-auto max-w-[300px]"
       juicyFallbackZoneId={juicyBanner}
       twinRedFallbackZoneId={twinRedZone}
       juicyEnabled={juicyOn && Boolean(juicyBanner)}

@@ -4,16 +4,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import HouseAdPlaceholder, { type AdBrand } from "@/components/ads/HouseAdPlaceholder";
 import InGridAdShell from "@/components/ads/InGridAdShell";
 import JuicyFrame from "@/components/ads/JuicyFrame";
+import KadamFrame from "@/components/ads/KadamFrame";
 import { EXO_ZONE_TYPE, exoInsClassFor, serveExoAds } from "@/lib/exo-click";
 import { watchAdFill } from "@/lib/ad-fill";
 import { trackAdEvent } from "@/lib/ad-events";
 import { adZoneKey, claimZone, releaseZone } from "@/lib/ad-zone-claim";
+import { kadamBlockId, kadamDomainHost } from "@/lib/kadam";
 import { juicyFillRoot } from "@/lib/juicy-ads";
 
+type Mode = "exo" | "juicy" | "kadam" | "house";
+
 /**
- * In-grid Exo ad with optional Juicy tile fallback on no-fill.
- * Card stays sized while probing (Exo viewability). House placeholder shows
- * until a network fills; empty waterfall keeps the house unit.
+ * In-grid Exo ad with Juicy → Kadam fallbacks on no-fill.
+ * Card stays sized while probing. House placeholder until a network fills.
  */
 export default function AdTile({
   zoneId,
@@ -24,6 +27,9 @@ export default function AdTile({
   height = 250,
   juicyFallbackZoneId,
   juicyEnabled = true,
+  kadamBlockId: kadamBlockRaw,
+  kadamDomain,
+  kadamEnabled = false,
   placement = "grid_tile",
   brand,
 }: {
@@ -34,6 +40,9 @@ export default function AdTile({
   height?: number;
   juicyFallbackZoneId?: string | null;
   juicyEnabled?: boolean;
+  kadamBlockId?: string | null;
+  kadamDomain?: string | null;
+  kadamEnabled?: boolean;
   placement?: string;
   brand?: AdBrand | null;
 }) {
@@ -41,30 +50,51 @@ export default function AdTile({
   const mediaRef = useRef<HTMLDivElement>(null);
   const exoRef = useRef<HTMLModElement>(null);
   const juicyRef = useRef<HTMLIFrameElement>(null);
-  const [mode, setMode] = useState<"exo" | "juicy" | "house">("exo");
+  const kadamRef = useRef<HTMLIFrameElement>(null);
+  const hasJuicyFallback = Boolean(juicyEnabled && juicyFallbackZoneId);
+  const kadamId = kadamEnabled ? kadamBlockId(kadamBlockRaw) : null;
+  const kadamHost = kadamEnabled ? kadamDomainHost(kadamDomain) : null;
+  const hasKadamFallback = Boolean(kadamId && kadamHost);
+  const hasNetwork = Boolean(zoneId) || hasJuicyFallback || hasKadamFallback;
+  const initialMode: Mode = zoneId ? "exo" : hasJuicyFallback ? "juicy" : hasKadamFallback ? "kadam" : "house";
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [filled, setFilled] = useState(false);
   const [scale, setScale] = useState(1);
 
-  const hasJuicyFallback = Boolean(juicyEnabled && juicyFallbackZoneId);
-  const hasNetwork = Boolean(zoneId) || hasJuicyFallback;
+  function afterExo(): Mode {
+    if (hasJuicyFallback) return "juicy";
+    if (hasKadamFallback) return "kadam";
+    return "house";
+  }
+
+  function afterJuicy(): Mode {
+    if (hasKadamFallback) return "kadam";
+    return "house";
+  }
 
   useEffect(() => {
     if (!zoneId || mode !== "exo") return;
     const key = adZoneKey("exo", zoneId);
     if (!claimZone(key)) {
       setFilled(false);
-      setMode(hasJuicyFallback ? "juicy" : "house");
-      if (!hasJuicyFallback) trackAdEvent("slot_empty", { placement });
+      const next = afterExo();
+      setMode(next);
+      if (next === "house") trackAdEvent("slot_empty", { placement });
       return;
     }
     serveExoAds();
     let cancelled = false;
-    void watchAdFill(exoRef.current, { timeoutMs: 8000, minHeight: 40 }).then((empty) => {
+    // Exo native/MF widgets often mount as siblings of <ins>.
+    void watchAdFill(() => exoRef.current?.parentElement ?? exoRef.current, {
+      timeoutMs: 8000,
+      minHeight: 40,
+    }).then((empty) => {
       if (cancelled) return;
       if (empty) {
         setFilled(false);
-        setMode(hasJuicyFallback ? "juicy" : "house");
-        if (!hasJuicyFallback) trackAdEvent("slot_empty", { placement });
+        const next = afterExo();
+        setMode(next);
+        if (next === "house") trackAdEvent("slot_empty", { placement });
       } else {
         setFilled(true);
         trackAdEvent("slot_filled", { placement, network: "exo", zone_id: zoneId });
@@ -74,34 +104,72 @@ export default function AdTile({
       cancelled = true;
       releaseZone(key);
     };
-  }, [zoneId, hasJuicyFallback, mode, placement]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoneId, hasJuicyFallback, hasKadamFallback, mode, placement]);
 
   useEffect(() => {
     if (mode !== "juicy" || !juicyFallbackZoneId) return;
     const key = adZoneKey("juicy", juicyFallbackZoneId);
     if (!claimZone(key)) {
       setFilled(false);
-      setMode("house");
-      trackAdEvent("slot_empty", { placement });
+      const next = afterJuicy();
+      setMode(next);
+      if (next === "house") trackAdEvent("slot_empty", { placement });
       return;
     }
     let cancelled = false;
-    void watchAdFill(() => juicyFillRoot(juicyRef.current), { timeoutMs: 8000, minHeight: 40 }).then((empty) => {
+    void watchAdFill(() => juicyFillRoot(juicyRef.current), { timeoutMs: 8000, minHeight: 40 }).then(
+      (empty) => {
+        if (cancelled) return;
+        if (empty) {
+          setFilled(false);
+          const next = afterJuicy();
+          setMode(next);
+          if (next === "house") trackAdEvent("slot_empty", { placement });
+        } else {
+          setFilled(true);
+          trackAdEvent("slot_filled", {
+            placement,
+            network: "juicy",
+            zone_id: juicyFallbackZoneId,
+          });
+        }
+      }
+    );
+    return () => {
+      cancelled = true;
+      releaseZone(key);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, juicyFallbackZoneId, hasKadamFallback, placement]);
+
+  useEffect(() => {
+    if (mode !== "kadam" || !kadamId || !kadamHost) return;
+    let cancelled = false;
+    let kadamEmpty = false;
+    const onMessage = (ev: MessageEvent) => {
+      const data = ev.data as { source?: string; empty?: boolean; id?: string } | null;
+      if (!data || data.source !== "kadam-slot" || !data.empty) return;
+      if (data.id === kadamId) kadamEmpty = true;
+    };
+    window.addEventListener("message", onMessage);
+    void watchAdFill(() => kadamRef.current, { timeoutMs: 8000, minHeight: 40 }).then((empty) => {
       if (cancelled) return;
-      if (empty) {
+      window.removeEventListener("message", onMessage);
+      if (empty || kadamEmpty) {
         setFilled(false);
         setMode("house");
         trackAdEvent("slot_empty", { placement });
       } else {
         setFilled(true);
-        trackAdEvent("slot_filled", { placement, network: "juicy", zone_id: juicyFallbackZoneId });
+        trackAdEvent("slot_filled", { placement, network: "kadam", zone_id: kadamId });
       }
     });
     return () => {
       cancelled = true;
-      releaseZone(key);
+      window.removeEventListener("message", onMessage);
     };
-  }, [mode, juicyFallbackZoneId, placement]);
+  }, [mode, kadamId, kadamHost, placement]);
 
   useLayoutEffect(() => {
     const el = mediaRef.current;
@@ -129,8 +197,7 @@ export default function AdTile({
 
   if (!hasNetwork && !brand) return null;
 
-  const probing = mode === "exo" || mode === "juicy";
-  const showNetwork = probing; // keep network DOM mounted while probing / filled
+  const probing = mode === "exo" || mode === "juicy" || mode === "kadam";
   const showCreative = filled && probing;
 
   return (
@@ -141,7 +208,7 @@ export default function AdTile({
             <HouseAdPlaceholder brand={brand} variant="tile" />
           </div>
         )}
-        {showNetwork && (
+        {probing && (
           <div
             className={
               showCreative
@@ -170,6 +237,15 @@ export default function AdTile({
                 <JuicyFrame
                   frameRef={juicyRef}
                   zoneId={juicyFallbackZoneId}
+                  width={width}
+                  height={height}
+                />
+              )}
+              {mode === "kadam" && kadamId && kadamHost && (
+                <KadamFrame
+                  frameRef={kadamRef}
+                  blockId={kadamId}
+                  domain={kadamHost}
                   width={width}
                   height={height}
                 />

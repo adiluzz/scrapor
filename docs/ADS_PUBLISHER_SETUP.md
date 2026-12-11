@@ -17,7 +17,7 @@ Do this for **pisster.com** and **fbbtube.com**. Skip Sharlila unless you want s
 | Floating corner | hidden | 300×250 |
 | In-video | 300×100 Juicy / 300×250 Exo | same |
 
-Display waterfall: **Exo → Juicy (if on) → Kadam (if on) → TwinRed (if on)**. Empty slots keep a branded house creative (muscle collage + “Your ad here”).
+Display waterfall: **Exo → Juicy (if on) → Kadam (if on) → TwinRed (if on)**. In-grid tiles use the same Exo → Juicy → Kadam order (TwinRed not on tiles). Empty slots keep a branded house creative (muscle collage + “Your ad here”).
 
 Admin field names must match exactly:
 

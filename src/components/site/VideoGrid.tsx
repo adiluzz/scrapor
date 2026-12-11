@@ -100,6 +100,7 @@ type AdSlot = "pre" | "post";
 type Item =
   | { kind: "video"; v: VideoCardData }
   | { kind: "exo"; slot: AdSlot }
+  | { kind: "exo2"; slot: AdSlot }
   | { kind: "juicy"; slot: AdSlot }
   | { kind: "mid" };
 
@@ -114,6 +115,7 @@ function buildItems({
   midBanner,
   midAfterRows,
   wantExo,
+  wantExo2,
   wantJuicy,
 }: {
   videos: VideoCardData[];
@@ -121,6 +123,8 @@ function buildItems({
   midBanner: ReactNode;
   midAfterRows: number;
   wantExo: boolean;
+  /** Second distinct Exo zone — used as post-mid tile when Juicy is off. */
+  wantExo2: boolean;
   wantJuicy: boolean;
 }): Item[] {
   // Until column count is measured, render videos only (no mid/ads).
@@ -138,21 +142,24 @@ function buildItems({
 
   const rowsBeforeMid = Math.max(1, midAfterRows);
   // Prefer Juicy for the pre-mid in-grid slot (usually fills); Exo after mid.
+  // When Juicy is off, use exo + exo2 so Juicy-off sites still get two tiles.
   const preMidAd: "juicy" | "exo" | null = wantJuicy
     ? "juicy"
     : wantExo
       ? "exo"
       : null;
-  const postMidAd: "juicy" | "exo" | null =
+  const postMidAd: "juicy" | "exo" | "exo2" | null =
     preMidAd === "juicy" && wantExo
       ? "exo"
-      : preMidAd === "exo" && wantJuicy
-        ? "juicy"
-        : preMidAd === null && wantExo
-          ? "exo"
-          : preMidAd === null && wantJuicy
-            ? "juicy"
-            : null;
+      : preMidAd === "exo" && wantExo2
+        ? "exo2"
+        : preMidAd === "exo" && wantJuicy
+          ? "juicy"
+          : preMidAd === null && wantExo
+            ? "exo"
+            : preMidAd === null && wantJuicy
+              ? "juicy"
+              : null;
 
   for (let row = 0; row < rowsBeforeMid && vi < videos.length; row++) {
     const putAd = row === 0 && preMidAd && videos.length >= cols;
@@ -194,10 +201,14 @@ export default function VideoGrid({
   hrefPrefix = "/videos",
   hrefBy = "slug",
   adTileZoneId,
+  adTileZoneId2,
   adTileInsClass,
   juicyTileZoneId,
   juicyTileEnabled = true,
   juicyExoFallbackZoneId,
+  kadamBlockId,
+  kadamDomain,
+  kadamEnabled = false,
   adBrand = null,
   midBanner = null,
   midAfterRows = 2,
@@ -211,6 +222,8 @@ export default function VideoGrid({
   /** Admin uses id — slugs are only unique per storage site. */
   hrefBy?: "slug" | "id";
   adTileZoneId?: string | null;
+  /** Distinct Exo zone for the post-mid tile when Juicy is off. */
+  adTileZoneId2?: string | null;
   adTileInsClass?: string | null;
   /** @deprecated ignored — placement is column-aligned */
   adTilePositions?: number[];
@@ -218,6 +231,9 @@ export default function VideoGrid({
   juicyTileEnabled?: boolean;
   /** Exo zone used when the Juicy in-grid tile has no fill (prefer distinct from adTileZoneId). */
   juicyExoFallbackZoneId?: string | null;
+  kadamBlockId?: string | null;
+  kadamDomain?: string | null;
+  kadamEnabled?: boolean;
   /** @deprecated ignored — placement is column-aligned */
   juicyTilePositions?: number[];
   adBrand?: { name: string; logoKey?: string | null; primaryColor?: string | null } | null;
@@ -312,6 +328,7 @@ export default function VideoGrid({
   }
 
   const wantExo = Boolean(adTileZoneId);
+  const wantExo2 = Boolean(adTileZoneId2 && adTileZoneId2 !== adTileZoneId);
   const wantJuicy = Boolean(juicyTileEnabled && juicyTileZoneId);
   const items = buildItems({
     videos,
@@ -319,6 +336,7 @@ export default function VideoGrid({
     midBanner,
     midAfterRows,
     wantExo,
+    wantExo2,
     wantJuicy,
   });
 
@@ -335,14 +353,18 @@ export default function VideoGrid({
             </div>
           );
         }
-        if (item.kind === "exo") {
+        if (item.kind === "exo" || item.kind === "exo2") {
+          const zone = item.kind === "exo2" ? adTileZoneId2 : adTileZoneId;
           return (
             <AdTile
               key={`exo-${item.slot}`}
-              zoneId={adTileZoneId}
+              zoneId={zone}
               insClass={adTileInsClass}
               juicyFallbackZoneId={juicyTileZoneId}
               juicyEnabled={juicyTileEnabled}
+              kadamBlockId={kadamBlockId}
+              kadamDomain={kadamDomain}
+              kadamEnabled={kadamEnabled}
               brand={adBrand}
             />
           );
@@ -355,6 +377,9 @@ export default function VideoGrid({
               enabled={juicyTileEnabled}
               exoFallbackZoneId={juicyExoFallbackZoneId || adTileZoneId}
               exoInsClass={adTileInsClass}
+              kadamBlockId={kadamBlockId}
+              kadamDomain={kadamDomain}
+              kadamEnabled={kadamEnabled}
               brand={adBrand}
             />
           );

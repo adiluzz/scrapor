@@ -188,10 +188,14 @@ export default function VideoGridWithNativeAd({
     <VideoGrid
       videos={videos}
       adTileZoneId={tileZone}
+      adTileZoneId2={site.exoZoneGridNative2}
       adTileInsClass={site.exoInsClass}
       juicyTileZoneId={juicyTileZone}
       juicyTileEnabled={juicyOn}
       juicyExoFallbackZoneId={juicyExoFallbackZone}
+      kadamBlockId={site.kadamBlockBanner}
+      kadamDomain={site.kadamDomain}
+      kadamEnabled={kadamOn}
       adBrand={brand}
       midBanner={midBanner}
       midAfterRows={2}

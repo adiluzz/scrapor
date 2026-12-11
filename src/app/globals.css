@@ -736,10 +736,27 @@
 }
 
 .ad-slot-sticky .ad-slot {
-  height: 50px;
   min-height: 50px;
-  max-height: 50px;
-  overflow: hidden;
+}
+
+/*
+  Exo often injects the real creative as a sibling of <ins>, then leaves the
+  processed <ins> at 50×320 empty. That doubles the shell and clips the ad in
+  half inside the sticky bar — collapse the spent tag once fill is confirmed.
+  Keep <ins> that still host an iframe/img/native root.
+*/
+.ad-slot-sticky.is-filled .ad-slot ins[data-processed="true"]:not(:has(iframe)):not(:has(img)):not(:has(.exo-native-widget)):not(:has(.msg-native-widget)) {
+  position: absolute !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 /* Fullpage / popunder <ins>: in-DOM for Exo, no layout space.

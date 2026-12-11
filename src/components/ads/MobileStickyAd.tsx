@@ -67,7 +67,9 @@ export default function MobileStickyAd({
 
   return (
     <div
-      className="ad-slot-sticky fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 px-2 pt-4 backdrop-blur sm:hidden"
+      className={`ad-slot-sticky fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 px-2 pt-4 backdrop-blur sm:hidden${
+        filled ? " is-filled" : ""
+      }`}
       aria-hidden={!filled && !showHouse}
     >
       {(filled || showHouse) && (
@@ -80,7 +82,16 @@ export default function MobileStickyAd({
           ✕
         </button>
       )}
-      <div className="ad-slot relative mx-auto h-[50px] w-full max-w-[320px] overflow-hidden rounded">
+      {/*
+        Exo mounts native/image creatives as siblings of <ins>, which still
+        reserves 50px after fill. Keep a 50px shell while probing; once filled,
+        let the slot size to the creative and collapse the spent <ins> via CSS.
+      */}
+      <div
+        className={`ad-slot relative mx-auto w-full max-w-[320px] rounded ${
+          filled ? "min-h-[50px] overflow-visible" : "h-[50px] overflow-hidden"
+        }`}
+      >
         {showHouse && (
           <div className="absolute inset-0 z-0">
             <HouseAdPlaceholder brand={brand} variant="sticky" />
@@ -90,12 +101,12 @@ export default function MobileStickyAd({
           <div
             className={
               filled
-                ? "relative z-10 flex h-full w-full items-center justify-center"
+                ? "relative z-10 flex w-full items-center justify-center"
                 : "pointer-events-none absolute inset-0 z-10 flex items-center justify-center opacity-0"
             }
             aria-hidden={!filled}
           >
-            <div key={`${stepIndex}-${step?.kind}-${step?.zoneId}`}>
+            <div key={`${stepIndex}-${step?.kind}-${step?.zoneId}`} className="flex w-full justify-center">
               {renderWaterfallIns(step, insRef)}
             </div>
           </div>

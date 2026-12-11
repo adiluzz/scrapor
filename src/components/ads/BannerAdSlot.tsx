@@ -58,16 +58,31 @@ export default function BannerAdSlot({
 
   const reserveH = Math.max(height, minHeight);
 
-  // Stay in normal document flow while probing. Off-screen / h-0 hosts make
-  // Exo treat the unit as non-viewable (no-fill), then the waterfall hides the
-  // whole desktop sidebar. Opacity-0 keeps layout + viewability intact.
+  // While probing: keep the <ins> in-viewport (Exo viewability) but take no
+  // layout height, so empty slots don't shove cams / content around for ~6s
+  // and then collapse. Once filled, switch to normal in-flow sizing.
+  if (!filled) {
+    return (
+      <div
+        className={`pointer-events-none relative h-0 w-full overflow-visible ${className}`}
+        style={{ width }}
+        aria-hidden
+      >
+        <div
+          className="absolute left-0 top-0 opacity-0"
+          style={{ width, height: reserveH }}
+        >
+          <div key={`${stepIndex}-${step?.kind}-${step?.zoneId}`}>
+            {renderWaterfallIns(step, insRef)}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div
-      className={filled ? `ad-slot ${className}` : `pointer-events-none opacity-0 ${className}`}
-      style={filled ? undefined : { width, minHeight: reserveH }}
-      aria-hidden={!filled}
-    >
-      {filled && label && (
+    <div className={`ad-slot ${className}`}>
+      {label && (
         <span className="mb-1 text-[10px] uppercase tracking-wide text-zinc-600">Advertisement</span>
       )}
       <div key={`${stepIndex}-${step?.kind}-${step?.zoneId}`}>

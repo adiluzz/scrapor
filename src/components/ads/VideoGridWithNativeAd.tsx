@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import AdZone from "@/components/ads/AdZone";
 import type { AdBrand } from "@/components/ads/HouseAdPlaceholder";
 import VideoGrid, { type VideoListName } from "@/components/site/VideoGrid";
@@ -38,7 +39,10 @@ function siteBrand(site: SiteAds): AdBrand | null {
   };
 }
 
-/** Mid-feed: 300×250 on mobile, 728×90 leaderboard from md up. */
+/** Mid-feed: 300×250 on mobile, 728×90 leaderboard from md up.
+ * Mount only one slot (matchMedia) so the CSS-hidden twin cannot claim Juicy/Exo
+ * zones or burn the waterfall off-screen.
+ */
 function MidBannerRow({
   midZone,
   midLeaderboardZone,
@@ -68,10 +72,51 @@ function MidBannerRow({
 }) {
   const leaderboardZone = midLeaderboardZone || midZone;
   const kadamMid = kadamBlockMid || kadamBlockBanner;
+  const [mdUp, setMdUp] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const apply = () => setMdUp(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  // Avoid mounting both waterfalls during SSR/hydration; pick after first paint.
+  if (mdUp === null) {
+    return <div className="col-span-full my-1 w-full" aria-hidden />;
+  }
+
+  if (mdUp) {
+    // 300×250 Juicy mid must not back a 728×90 shell — wrong size / false fill.
+    return (
+      <div className="col-span-full my-1 w-full">
+        <div className="mx-auto w-full max-w-[728px]">
+          <AdZone
+            zoneId={leaderboardZone}
+            insClass={insClass}
+            width={728}
+            height={90}
+            minHeight={90}
+            label
+            twinRedFallbackZoneId={twinRedZone}
+            kadamBlockId={kadamMid}
+            kadamDomain={kadamDomain}
+            kadamEnabled={kadamOn && Boolean(kadamMid)}
+            juicyEnabled={false}
+            twinRedEnabled={twinRedOn}
+            placement="mid_feed_leaderboard"
+            brand={brand}
+            className="mx-auto"
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="col-span-full my-1 w-full">
-      <div className="mx-auto w-full max-w-[300px] md:hidden">
+      <div className="mx-auto w-full max-w-[300px]">
         <AdZone
           zoneId={midZone}
           insClass={insClass}
@@ -87,26 +132,6 @@ function MidBannerRow({
           juicyEnabled={juicyOn && Boolean(juicyBanner)}
           twinRedEnabled={twinRedOn}
           placement="mid_feed"
-          brand={brand}
-          className="mx-auto"
-        />
-      </div>
-      <div className="mx-auto hidden w-full max-w-[728px] md:block">
-        <AdZone
-          zoneId={leaderboardZone}
-          insClass={insClass}
-          width={728}
-          height={90}
-          minHeight={90}
-          label
-          juicyFallbackZoneId={juicyBanner}
-          twinRedFallbackZoneId={twinRedZone}
-          kadamBlockId={kadamMid}
-          kadamDomain={kadamDomain}
-          kadamEnabled={kadamOn && Boolean(kadamMid)}
-          juicyEnabled={juicyOn && Boolean(juicyBanner)}
-          twinRedEnabled={twinRedOn}
-          placement="mid_feed_leaderboard"
           brand={brand}
           className="mx-auto"
         />

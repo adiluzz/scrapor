@@ -40,6 +40,8 @@ model Site {
   juicyAdsSiteVerification String?
   /// HilltopAds ownership token (emitted as meta name=content=token).
   hilltopAdsSiteVerification String?
+  /// Kadam ownership meta content (`name="kadam-verification"`).
+  kadamSiteVerification String?
   homeH1         String?
   homeIntroHtml  String?
   /// HTML blurb on /tags explaining verified badge tags (per-site).

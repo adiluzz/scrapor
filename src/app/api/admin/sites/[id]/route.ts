@@ -38,6 +38,7 @@ const patchSchema = z.object({
   exoSiteVerification: z.string().max(200).nullable().optional(),
   juicyAdsSiteVerification: z.string().max(200).nullable().optional(),
   hilltopAdsSiteVerification: z.string().max(200).nullable().optional(),
+  kadamSiteVerification: z.string().max(200).nullable().optional(),
   homeH1: z.string().max(300).nullable().optional(),
   homeIntroHtml: z.string().max(20000).nullable().optional(),
   verifiedTagsIntroHtml: z.string().max(20000).nullable().optional(),
@@ -174,6 +175,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         d.juicyAdsSiteVerification === undefined ? undefined : d.juicyAdsSiteVerification,
       hilltopAdsSiteVerification:
         d.hilltopAdsSiteVerification === undefined ? undefined : d.hilltopAdsSiteVerification,
+      kadamSiteVerification:
+        d.kadamSiteVerification === undefined ? undefined : d.kadamSiteVerification,
       homeH1: d.homeH1 === undefined ? undefined : d.homeH1,
       homeIntroHtml: d.homeIntroHtml === undefined ? undefined : d.homeIntroHtml,
       verifiedTagsIntroHtml:

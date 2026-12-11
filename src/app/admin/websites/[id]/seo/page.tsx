@@ -31,6 +31,7 @@ export default async function WebsiteSeoPage({ params }: { params: Promise<{ id:
           exoSiteVerification: site.exoSiteVerification,
           juicyAdsSiteVerification: site.juicyAdsSiteVerification,
           hilltopAdsSiteVerification: site.hilltopAdsSiteVerification,
+          kadamSiteVerification: site.kadamSiteVerification,
           homeH1: site.homeH1,
           homeIntroHtml: site.homeIntroHtml,
           verifiedTagsIntroHtml: site.verifiedTagsIntroHtml,

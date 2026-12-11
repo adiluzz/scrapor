@@ -14,6 +14,7 @@ type SeoFields = {
   exoSiteVerification: string | null;
   juicyAdsSiteVerification: string | null;
   hilltopAdsSiteVerification: string | null;
+  kadamSiteVerification: string | null;
   homeH1: string | null;
   homeIntroHtml: string | null;
   verifiedTagsIntroHtml: string | null;
@@ -53,6 +54,7 @@ export default function WebsiteSeoForm({
     exoSiteVerification: initial.exoSiteVerification || "",
     juicyAdsSiteVerification: initial.juicyAdsSiteVerification || "",
     hilltopAdsSiteVerification: initial.hilltopAdsSiteVerification || "",
+    kadamSiteVerification: initial.kadamSiteVerification || "",
     homeH1: initial.homeH1 || "",
     homeIntroHtml: initial.homeIntroHtml || "",
     verifiedTagsIntroHtml: initial.verifiedTagsIntroHtml || "",
@@ -102,6 +104,7 @@ export default function WebsiteSeoForm({
           exoSiteVerification: nullIfEmpty(form.exoSiteVerification),
           juicyAdsSiteVerification: nullIfEmpty(form.juicyAdsSiteVerification),
           hilltopAdsSiteVerification: nullIfEmpty(form.hilltopAdsSiteVerification),
+          kadamSiteVerification: nullIfEmpty(form.kadamSiteVerification),
           homeH1: nullIfEmpty(form.homeH1),
           homeIntroHtml: nullIfEmpty(form.homeIntroHtml),
           verifiedTagsIntroHtml: nullIfEmpty(form.verifiedTagsIntroHtml),
@@ -224,6 +227,20 @@ export default function WebsiteSeoForm({
           <span className="text-xs text-zinc-500">
             Paste the HilltopAds meta token (name and content are the same). Emitted
             site-wide as that meta tag.
+          </span>
+        </label>
+
+        <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-400">Kadam site verification</span>
+          <input
+            value={form.kadamSiteVerification}
+            onChange={(e) => set("kadamSiteVerification", e.target.value)}
+            className={inputClass}
+            placeholder="Content from kadam-verification meta"
+          />
+          <span className="text-xs text-zinc-500">
+            Paste only the content value from Kadam. Emitted site-wide as meta name
+            kadam-verification.
           </span>
         </label>
 

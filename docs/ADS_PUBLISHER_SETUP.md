@@ -27,6 +27,7 @@ Admin field names must match exactly:
 | `exoSiteVerification` | ExoClick | Site verification meta (SEO form) |
 | `juicyAdsSiteVerification` | JuicyAds | Site verification meta content (SEO form) |
 | `hilltopAdsSiteVerification` | HilltopAds | Site verification token (SEO form; name=content) |
+| `kadamSiteVerification` | Kadam | Site verification meta content (SEO form → `kadam-verification`) |
 | `exoZoneHome` | ExoClick | Banner **300×250** — home (desktop sidebar + mobile top) |
 | `exoZoneUnderPlayer` | ExoClick | Banner **300×250** — under player |
 | `exoZoneVideoFullscreen` | ExoClick | Fullpage Interstitial (1/session in code) |
@@ -104,7 +105,8 @@ Same Admin field as TwinRed VAST (`vastTagUrlBackup`). Prefer one backup supplie
 
 ## C3) Kadam Display Ads (banners only) — https://www.kadam.net
 
-1. Publisher → add `fbbtube.com` and `pisster.com` → wait for approval.
+1. Publisher → add `fbbtube.com` and `pisster.com` → paste each site’s meta **content** into
+   Admin → SEO → **Kadam site verification** → confirm ownership.
 2. Per site create **Display Ads** blocks:
    - **300×250** for sidebar / sticky / under-player → `kadamBlockBanner`
    - optional mid-feed block (300×250 and/or 728×90 sizes in the block) → `kadamBlockMid`

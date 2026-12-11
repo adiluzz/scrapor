@@ -53,6 +53,9 @@ export async function generateMetadata(): Promise<Metadata> {
     // HilltopAds uses the same string for meta name and content.
     other[site.hilltopAdsSiteVerification] = site.hilltopAdsSiteVerification;
   }
+  if (site.kadamSiteVerification) {
+    other["kadam-verification"] = site.kadamSiteVerification;
+  }
   return {
     title: { default: title, template: `%s · ${site.name}` },
     description,

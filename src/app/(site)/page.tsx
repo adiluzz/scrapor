@@ -47,6 +47,9 @@ export async function generateMetadata({
   if (site.hilltopAdsSiteVerification) {
     other[site.hilltopAdsSiteVerification] = site.hilltopAdsSiteVerification;
   }
+  if (site.kadamSiteVerification) {
+    other["kadam-verification"] = site.kadamSiteVerification;
+  }
 
   if (q && site.kind !== "STUDIO") {
     const title = searchPageTitle(q, site);

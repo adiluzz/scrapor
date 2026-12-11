@@ -24,9 +24,12 @@ export function juicyFillRoot(el: HTMLElement | null): HTMLElement | null {
   if (!el) return null;
   if (typeof HTMLIFrameElement !== "undefined" && el instanceof HTMLIFrameElement) {
     try {
-      return el.contentDocument?.body ?? null;
+      // Same-origin (Juicy srcDoc): inspect the inner body for a real creative.
+      // Cross-origin (TwinRed /tag): contentDocument is blocked — use the iframe
+      // itself so a loaded non-blank src still counts as a candidate fill.
+      return el.contentDocument?.body ?? el;
     } catch {
-      return null;
+      return el;
     }
   }
   return el;

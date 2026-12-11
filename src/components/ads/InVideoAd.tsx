@@ -15,6 +15,8 @@ export default function InVideoAd({
   exoFallbackZoneId,
   juicyBannerZoneId,
   exoBannerZoneId,
+  twinRedInvideoZoneId,
+  twinRedEnabled = false,
   exoInsClass = EXO_INS_CLASS,
   width,
   height,
@@ -24,6 +26,8 @@ export default function InVideoAd({
   exoFallbackZoneId?: string | null;
   juicyBannerZoneId?: string | null;
   exoBannerZoneId?: string | null;
+  twinRedInvideoZoneId?: string | null;
+  twinRedEnabled?: boolean;
   exoInsClass?: string | null;
   /** Optional override for both networks; omit to keep Juicy 300×100 / Exo 300×250. */
   width?: number;
@@ -35,6 +39,8 @@ export default function InVideoAd({
     exoInvideoZoneId: exoFallbackZoneId,
     juicyBannerZoneId,
     exoBannerZoneId,
+    twinRedInvideoZoneId,
+    twinRedEnabled,
     exoInsClass,
     invideoWidth: width,
     invideoHeight: height,

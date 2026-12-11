@@ -85,10 +85,14 @@ const patchSchema = z.object({
   juicyAdsZoneNative: z.string().max(120).nullable().optional(),
   juicyAdsZoneVidfloat: z.string().max(120).nullable().optional(),
   juicyAdsZoneInvideo: z.string().max(120).nullable().optional(),
+  twinRedZoneBanner: z.string().max(200).nullable().optional(),
+  twinRedZoneMid: z.string().max(200).nullable().optional(),
+  twinRedZoneInvideo: z.string().max(200).nullable().optional(),
   stripchatWidgetId: z.string().max(200).nullable().optional(),
   stripchatAffiliateUrl: z.string().max(2000).nullable().optional(),
   adsPopunderEnabled: z.boolean().optional(),
   adsJuicyEnabled: z.boolean().optional(),
+  adsTwinRedEnabled: z.boolean().optional(),
   adsCamWidgetEnabled: z.boolean().optional(),
 });
 
@@ -217,11 +221,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         d.juicyAdsZoneVidfloat === undefined ? undefined : d.juicyAdsZoneVidfloat,
       juicyAdsZoneInvideo:
         d.juicyAdsZoneInvideo === undefined ? undefined : d.juicyAdsZoneInvideo,
+      twinRedZoneBanner: d.twinRedZoneBanner === undefined ? undefined : d.twinRedZoneBanner,
+      twinRedZoneMid: d.twinRedZoneMid === undefined ? undefined : d.twinRedZoneMid,
+      twinRedZoneInvideo: d.twinRedZoneInvideo === undefined ? undefined : d.twinRedZoneInvideo,
       stripchatWidgetId: d.stripchatWidgetId === undefined ? undefined : d.stripchatWidgetId,
       stripchatAffiliateUrl:
         d.stripchatAffiliateUrl === undefined ? undefined : d.stripchatAffiliateUrl,
       adsPopunderEnabled: d.adsPopunderEnabled,
       adsJuicyEnabled: d.adsJuicyEnabled,
+      adsTwinRedEnabled: d.adsTwinRedEnabled,
       adsCamWidgetEnabled: d.adsCamWidgetEnabled,
     },
   });

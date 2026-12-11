@@ -21,7 +21,11 @@ Admin field names must match exactly:
 | `exoZoneMobileSticky` | ExoClick | Mobile Banner 320x50 |
 | `exoZonePopunder` | ExoClick | Popunder (1/session after creativeDisplayed) |
 | `vastTagUrl` | ExoClick | Video VAST tag URL (primary pre-roll) |
-| `vastTagUrlBackup` | TrafficStars | Backup VAST tag (waterfall when primary has no fill) |
+| `vastTagUrlBackup` | TwinRed / TrafficStars | Backup VAST tag (waterfall when primary has no fill) |
+| `twinRedZoneBanner` | TwinRed | Banner zone id (300×250) — sidebar / home backup |
+| `twinRedZoneMid` | TwinRed | Banner zone id (300×250) — mid-feed backup (optional) |
+| `twinRedZoneInvideo` | TwinRed | Banner zone id (300×100) — in-video overlay backup |
+| `adsTwinRedEnabled` | — | Toggle TwinRed display backups |
 | `adsPopunderEnabled` | — | Toggle popunder |
 | `juicyAdsSiteId` | JuicyAds | Publisher site ID |
 | `juicyAdsZoneBanner` | JuicyAds | Banner zone (under-player / sticky fallback) |
@@ -54,15 +58,22 @@ Admin field names must match exactly:
 4. Paste site ID into `juicyAdsSiteId`; enable `adsJuicyEnabled`.
 5. Embed uses Juicy v3 (`poweredby.jads.co/js/jads.js` + `<ins id="{zone}">`).
 
-## C) TrafficStars (VAST backup) — https://trafficstars.com
+## C) TwinRed (VAST + banner backup) — https://www.twinred.com
 
-1. Register as a publisher; create one In-Stream (VAST) spot per tube domain.
-2. Paste each tag URL into Admin → Ads → **VAST backup tag**.
-3. Pre-roll waterfall: primary Exo → backup TrafficStars → one Exo retry.
-   TrafficStars is fetched **server-side** inside `/api/videos/{id}/vast` (the
-   browser only sees that API call, not `tsyndicate.com`). If the VAST URL
-   returns `Undefined or not active spot`, activate/approve the spot in
-   TrafficStars — our code cannot invent fill for a dead spot.
+1. Publisher account → add/approve `pisster.com` (and `fbbtube.com` if needed).
+2. **VAST:** create an In-Stream / Video zone → copy the full `adraw?zone=…` URL into
+   Admin → Ads → **VAST backup tag**.
+3. **Banners:** create separate Banner zones:
+   - **300×250** for sidebar / home (`twinRedZoneBanner`)
+   - optional second **300×250** for mid-feed (`twinRedZoneMid`)
+   - **300×100** for in-video overlay (`twinRedZoneInvideo`)
+4. Paste only the **zone id** (the `zone=` value) into the TwinRed fields; enable
+   **Enable TwinRed banner / in-video backups**.
+5. Display waterfall: Exo → Juicy (if on) → TwinRed. Pre-roll: Exo VAST → TwinRed VAST.
+
+## C2) TrafficStars (optional VAST backup) — https://trafficstars.com
+
+Same Admin field as TwinRed VAST (`vastTagUrlBackup`). Prefer one backup supplier per site.
 
 ## D) Stripchat affiliate (StripCash)
 

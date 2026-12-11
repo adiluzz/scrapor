@@ -1,4 +1,15 @@
 import type { AdWaterfallStep } from "@/lib/use-ad-waterfall";
+import { twinRedZoneId } from "@/lib/twin-red";
+
+function twinRedStep(
+  raw: string | null | undefined,
+  width: number,
+  height: number
+): AdWaterfallStep | null {
+  const zoneId = twinRedZoneId(raw);
+  if (!zoneId) return null;
+  return { kind: "twinred", zoneId, width, height };
+}
 
 /** Build ordered waterfall steps for in-video overlay slots. */
 export function buildInVideoAdSteps(opts: {
@@ -6,6 +17,8 @@ export function buildInVideoAdSteps(opts: {
   exoInvideoZoneId?: string | null;
   juicyBannerZoneId?: string | null;
   exoBannerZoneId?: string | null;
+  twinRedInvideoZoneId?: string | null;
+  twinRedEnabled?: boolean;
   exoInsClass?: string | null;
   invideoWidth?: number;
   invideoHeight?: number;
@@ -36,6 +49,10 @@ export function buildInVideoAdSteps(opts: {
       insClass,
     });
   }
+  if (opts.twinRedEnabled) {
+    const tr = twinRedStep(opts.twinRedInvideoZoneId, juicyW, juicyH);
+    if (tr) steps.push(tr);
+  }
   if (opts.juicyBannerZoneId) {
     steps.push({ kind: "juicy", zoneId: opts.juicyBannerZoneId, width: 300, height: 250 });
   }
@@ -51,6 +68,8 @@ export function buildCornerAdSteps(opts: {
   juicyZoneId?: string | null;
   exoFallbackZoneId?: string | null;
   juicyBannerZoneId?: string | null;
+  twinRedZoneId?: string | null;
+  twinRedEnabled?: boolean;
   exoInsClass?: string | null;
   width?: number;
   height?: number;
@@ -69,16 +88,22 @@ export function buildCornerAdSteps(opts: {
   if (opts.juicyBannerZoneId && opts.juicyBannerZoneId !== opts.juicyZoneId) {
     steps.push({ kind: "juicy", zoneId: opts.juicyBannerZoneId, width: 300, height: 250 });
   }
+  if (opts.twinRedEnabled) {
+    const tr = twinRedStep(opts.twinRedZoneId, w, h);
+    if (tr) steps.push(tr);
+  }
 
   return steps;
 }
 
-/** Build BannerAdSlot waterfall (Exo ↔ Juicy with optional tertiary Exo zone). */
+/** Build BannerAdSlot waterfall (Exo ↔ Juicy ↔ TwinRed with optional tertiary Exo zone). */
 export function buildBannerAdSteps(opts: {
   exoZoneId?: string | null;
   juicyZoneId?: string | null;
   exoSecondaryZoneId?: string | null;
+  twinRedZoneId?: string | null;
   juicyEnabled?: boolean;
+  twinRedEnabled?: boolean;
   preferJuicy?: boolean;
   insClass?: string | null;
   width?: number;
@@ -110,6 +135,11 @@ export function buildBannerAdSteps(opts: {
       height: h,
       insClass,
     });
+  }
+
+  if (opts.twinRedEnabled) {
+    const tr = twinRedStep(opts.twinRedZoneId, w, h);
+    if (tr) steps.push(tr);
   }
 
   return steps;

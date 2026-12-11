@@ -167,10 +167,13 @@ export default async function VideoPage({
             zoneId={site.adsJuicyEnabled ? site.juicyAdsZoneVidfloat : null}
             enabled={
               site.adsJuicyEnabled ||
+              site.adsTwinRedEnabled ||
               Boolean(site.exoZoneHome || site.exoZoneUnderPlayer)
             }
             exoFallbackZoneId={site.exoZoneHome ?? site.exoZoneUnderPlayer}
             juicyBannerZoneId={site.adsJuicyEnabled ? site.juicyAdsZoneBanner : null}
+            twinRedZoneId={site.twinRedZoneBanner}
+            twinRedEnabled={site.adsTwinRedEnabled}
             exoInsClass={site.exoInsClass}
           />
         </>
@@ -227,6 +230,8 @@ export default async function VideoPage({
               invideoExoBannerZoneId={
                 !adminPreview ? site.exoZoneUnderPlayer ?? site.exoZoneHome : null
               }
+              invideoTwinRedZoneId={!adminPreview ? site.twinRedZoneInvideo : null}
+              invideoTwinRedEnabled={!adminPreview && site.adsTwinRedEnabled}
               invideoExoInsClass={site.exoInsClass}
             />
 
@@ -304,7 +309,9 @@ export default async function VideoPage({
                 zoneId={site.exoZoneUnderPlayer}
                 insClass={site.exoInsClass}
                 juicyFallbackZoneId={site.juicyAdsZoneBanner}
+                twinRedFallbackZoneId={site.twinRedZoneBanner}
                 juicyEnabled={site.adsJuicyEnabled}
+                twinRedEnabled={site.adsTwinRedEnabled}
                 preferJuicy={site.adsJuicyEnabled}
                 minHeight={250}
                 placement="video_sidebar"
@@ -325,13 +332,17 @@ export default async function VideoPage({
                     : site.exoZoneHome && site.exoZoneHome !== site.exoZoneUnderPlayer
                       ? site.exoZoneHome
                       : null;
-                if (!second) return null;
+                if (!second && !(site.adsTwinRedEnabled && (site.twinRedZoneMid || site.twinRedZoneBanner))) {
+                  return null;
+                }
                 return (
                   <AdZone
                     zoneId={second}
                     insClass={site.exoInsClass}
                     juicyFallbackZoneId={site.adsJuicyEnabled ? site.juicyAdsZoneMid : null}
+                    twinRedFallbackZoneId={site.twinRedZoneMid || site.twinRedZoneBanner}
                     juicyEnabled={site.adsJuicyEnabled}
+                    twinRedEnabled={site.adsTwinRedEnabled}
                     preferJuicy={site.adsJuicyEnabled}
                     minHeight={250}
                     placement="video_sidebar_second"

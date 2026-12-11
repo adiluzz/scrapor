@@ -5,7 +5,9 @@ type SidebarSite = {
   exoInsClass?: string | null;
   exoZoneHome?: string | null;
   juicyAdsZoneBanner?: string | null;
+  twinRedZoneBanner?: string | null;
   adsJuicyEnabled?: boolean;
+  adsTwinRedEnabled?: boolean;
 };
 
 /**
@@ -27,7 +29,9 @@ export default function PageWithSidebarAd({
             zoneId={site.exoZoneHome ?? undefined}
             insClass={site.exoInsClass}
             juicyFallbackZoneId={site.juicyAdsZoneBanner}
+            twinRedFallbackZoneId={site.twinRedZoneBanner}
             juicyEnabled={Boolean(site.adsJuicyEnabled)}
+            twinRedEnabled={Boolean(site.adsTwinRedEnabled)}
             preferJuicy={Boolean(site.adsJuicyEnabled)}
             placement="landing_sidebar"
           />

@@ -12,19 +12,26 @@ type SiteAds = {
   juicyAdsZoneNative?: string | null;
   juicyAdsZoneBanner?: string | null;
   juicyAdsZoneMid?: string | null;
+  twinRedZoneMid?: string | null;
+  twinRedZoneBanner?: string | null;
   adsJuicyEnabled?: boolean;
+  adsTwinRedEnabled?: boolean;
 };
 
 /** One mid-feed banner. A dedicated zone is required so the in-grid tile is not requested again. */
 function MidBannerRow({
   midZone,
   juicyBanner,
+  twinRedZone,
   juicyOn,
+  twinRedOn,
   insClass,
 }: {
   midZone: string;
   juicyBanner?: string | null;
+  twinRedZone?: string | null;
   juicyOn: boolean;
+  twinRedOn: boolean;
   insClass?: string | null;
 }) {
   return (
@@ -35,7 +42,9 @@ function MidBannerRow({
         minHeight={90}
         label
         juicyFallbackZoneId={juicyBanner}
+        twinRedFallbackZoneId={twinRedZone}
         juicyEnabled={juicyOn && Boolean(juicyBanner)}
+        twinRedEnabled={twinRedOn}
         placement="mid_feed"
       />
     </div>
@@ -60,6 +69,7 @@ export default function VideoGridWithNativeAd({
   const midZone = showMid ? site.exoZoneMidList : null;
   const showMidRow = Boolean(midZone) && videos.length >= 6;
   const juicyOn = site.adsJuicyEnabled !== false;
+  const twinRedOn = Boolean(site.adsTwinRedEnabled);
   const juicyTileZone = site.juicyAdsZoneNative;
   const tileZone = site.exoZoneGridNative;
 
@@ -68,7 +78,9 @@ export default function VideoGridWithNativeAd({
       <MidBannerRow
         midZone={midZone}
         juicyBanner={site.juicyAdsZoneMid}
+        twinRedZone={site.twinRedZoneMid || site.twinRedZoneBanner}
         juicyOn={juicyOn}
+        twinRedOn={twinRedOn}
         insClass={site.exoInsClass}
       />
     ) : null;

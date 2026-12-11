@@ -13,7 +13,9 @@ export default function BannerAdSlot({
   exoZoneId,
   juicyZoneId,
   exoSecondaryZoneId,
+  twinRedZoneId,
   juicyEnabled = true,
+  twinRedEnabled = false,
   insClass = EXO_INS_CLASS,
   preferJuicy = false,
   minHeight = 90,
@@ -27,7 +29,9 @@ export default function BannerAdSlot({
   exoZoneId?: string | null;
   juicyZoneId?: string | null;
   exoSecondaryZoneId?: string | null;
+  twinRedZoneId?: string | null;
   juicyEnabled?: boolean;
+  twinRedEnabled?: boolean;
   insClass?: string | null;
   preferJuicy?: boolean;
   minHeight?: number;
@@ -42,7 +46,9 @@ export default function BannerAdSlot({
     exoZoneId,
     juicyZoneId,
     exoSecondaryZoneId,
+    twinRedZoneId,
     juicyEnabled,
+    twinRedEnabled,
     preferJuicy,
     insClass,
     width,

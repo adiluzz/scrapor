@@ -29,10 +29,14 @@ type AdsFields = {
   juicyAdsZoneNative: string | null;
   juicyAdsZoneVidfloat: string | null;
   juicyAdsZoneInvideo: string | null;
+  twinRedZoneBanner: string | null;
+  twinRedZoneMid: string | null;
+  twinRedZoneInvideo: string | null;
   stripchatWidgetId: string | null;
   stripchatAffiliateUrl: string | null;
   adsPopunderEnabled: boolean;
   adsJuicyEnabled: boolean;
+  adsTwinRedEnabled: boolean;
   adsCamWidgetEnabled: boolean;
 };
 
@@ -67,10 +71,14 @@ export default function WebsiteAdsForm({
     juicyAdsZoneNative: initial.juicyAdsZoneNative || "",
     juicyAdsZoneVidfloat: initial.juicyAdsZoneVidfloat || "",
     juicyAdsZoneInvideo: initial.juicyAdsZoneInvideo || "",
+    twinRedZoneBanner: initial.twinRedZoneBanner || "",
+    twinRedZoneMid: initial.twinRedZoneMid || "",
+    twinRedZoneInvideo: initial.twinRedZoneInvideo || "",
     stripchatWidgetId: initial.stripchatWidgetId || "",
     stripchatAffiliateUrl: initial.stripchatAffiliateUrl || "",
     adsPopunderEnabled: initial.adsPopunderEnabled,
     adsJuicyEnabled: initial.adsJuicyEnabled,
+    adsTwinRedEnabled: initial.adsTwinRedEnabled,
     adsCamWidgetEnabled: initial.adsCamWidgetEnabled,
   });
   const [error, setError] = useState<string | null>(null);
@@ -114,10 +122,14 @@ export default function WebsiteAdsForm({
           juicyAdsZoneNative: empty(form.juicyAdsZoneNative),
           juicyAdsZoneVidfloat: empty(form.juicyAdsZoneVidfloat),
           juicyAdsZoneInvideo: empty(form.juicyAdsZoneInvideo),
+          twinRedZoneBanner: empty(form.twinRedZoneBanner),
+          twinRedZoneMid: empty(form.twinRedZoneMid),
+          twinRedZoneInvideo: empty(form.twinRedZoneInvideo),
           stripchatWidgetId: empty(form.stripchatWidgetId),
           stripchatAffiliateUrl: empty(form.stripchatAffiliateUrl),
           adsPopunderEnabled: form.adsPopunderEnabled,
           adsJuicyEnabled: form.adsJuicyEnabled,
+          adsTwinRedEnabled: form.adsTwinRedEnabled,
           adsCamWidgetEnabled: form.adsCamWidgetEnabled,
         }),
       });
@@ -152,11 +164,14 @@ export default function WebsiteAdsForm({
           <input value={form.vastTagUrl} onChange={(e) => set("vastTagUrl", e.target.value)} className={inputClass} />
         </label>
         <label className="block space-y-1.5">
-          <span className="text-sm text-zinc-400">VAST backup tag (2nd supplier, tried when the primary has no fill)</span>
+          <span className="text-sm text-zinc-400">
+            VAST backup tag (TwinRed / 2nd supplier when primary has no fill)
+          </span>
           <input
             value={form.vastTagUrlBackup}
             onChange={(e) => set("vastTagUrlBackup", e.target.value)}
             className={inputClass}
+            placeholder="https://ad.twinrdengine.com/adraw?zone=…"
           />
         </label>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -249,12 +264,57 @@ export default function WebsiteAdsForm({
       <fieldset className="space-y-4 border-t border-zinc-800 pt-4">
         <legend className="text-sm font-medium text-zinc-200">Automatic fallbacks</legend>
         <p className="text-xs leading-relaxed text-zinc-500">
-          Banner slots try Exo first, then Juicy (or the reverse under the player). A zone already
-          on the page is not requested again. The mid-feed is a single banner and only renders when
-          its own zone is set. In-video uses the Juicy invideo zone, then the Exo in-video zone when
-          that field is set. Empty slots hide after ~6s. Pre-roll tries the backup tag when the
-          primary is empty or the creative fails to play.
+          Banner slots try Exo, then Juicy (if enabled), then TwinRed (if enabled). In-video tries
+          Juicy → Exo → TwinRed 300×100. Empty Exo/Juicy slots hide after ~6s. Pre-roll uses the
+          VAST backup tag (TwinRed) when the primary is empty.
         </p>
+      </fieldset>
+
+      <fieldset className="space-y-4 border-t border-zinc-800 pt-4">
+        <legend className="text-sm font-medium text-zinc-200">TwinRed (backup fill)</legend>
+        <label className="flex items-center gap-2 text-sm text-zinc-300">
+          <input
+            type="checkbox"
+            checked={form.adsTwinRedEnabled}
+            onChange={(e) => set("adsTwinRedEnabled", e.target.checked)}
+            className="rounded border-zinc-600"
+          />
+          Enable TwinRed banner / in-video backups
+        </label>
+        <p className="text-xs leading-relaxed text-zinc-500">
+          Paste the TwinRed <strong className="font-medium text-zinc-400">zone id</strong> (from the
+          tag URL <code className="text-zinc-400">?zone=…</code>), not the whole script. VAST backup
+          still uses the full <code className="text-zinc-400">adraw</code> URL above.
+        </p>
+        <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-400">TwinRed banner zone (300×250 — sidebar / home)</span>
+          <input
+            value={form.twinRedZoneBanner}
+            onChange={(e) => set("twinRedZoneBanner", e.target.value)}
+            className={inputClass}
+            placeholder="01M6KD…"
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-400">
+            TwinRed mid-feed zone (300×250 — optional; falls back to banner zone)
+          </span>
+          <input
+            value={form.twinRedZoneMid}
+            onChange={(e) => set("twinRedZoneMid", e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-400">
+            TwinRed in-video zone (300×100 preferred — overlay inside the player)
+          </span>
+          <input
+            value={form.twinRedZoneInvideo}
+            onChange={(e) => set("twinRedZoneInvideo", e.target.value)}
+            className={inputClass}
+          />
+        </label>
       </fieldset>
 
       <fieldset className="space-y-4 border-t border-zinc-800 pt-4">

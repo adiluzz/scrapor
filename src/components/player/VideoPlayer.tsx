@@ -301,6 +301,8 @@ export default forwardRef(function VideoPlayer(
     invideoExoFallbackZoneId,
     invideoJuicyBannerZoneId,
     invideoExoBannerZoneId,
+    invideoTwinRedZoneId,
+    invideoTwinRedEnabled,
     invideoExoInsClass,
   }: {
     videoId: string;
@@ -325,6 +327,9 @@ export default forwardRef(function VideoPlayer(
     invideoJuicyBannerZoneId?: string | null;
     /** Last-resort Exo banner before hiding in-video ad. */
     invideoExoBannerZoneId?: string | null;
+    /** TwinRed 300×100 (or banner) backup for the in-video overlay. */
+    invideoTwinRedZoneId?: string | null;
+    invideoTwinRedEnabled?: boolean;
     invideoExoInsClass?: string | null;
   },
   ref
@@ -1137,7 +1142,8 @@ export default forwardRef(function VideoPlayer(
       invideoZoneId ||
       invideoExoFallbackZoneId ||
       invideoJuicyBannerZoneId ||
-      invideoExoBannerZoneId;
+      invideoExoBannerZoneId ||
+      (invideoTwinRedEnabled && invideoTwinRedZoneId);
     if (adminPreview || !hasInvideoAd) return;
     if (status !== "playing" || invideoDoneRef.current) return;
     const timer = setTimeout(() => {
@@ -1152,6 +1158,8 @@ export default forwardRef(function VideoPlayer(
     invideoExoFallbackZoneId,
     invideoJuicyBannerZoneId,
     invideoExoBannerZoneId,
+    invideoTwinRedEnabled,
+    invideoTwinRedZoneId,
   ]);
 
   useEffect(() => {
@@ -1625,7 +1633,8 @@ export default forwardRef(function VideoPlayer(
         (invideoZoneId ||
           invideoExoFallbackZoneId ||
           invideoJuicyBannerZoneId ||
-          invideoExoBannerZoneId) && (
+          invideoExoBannerZoneId ||
+          (invideoTwinRedEnabled && invideoTwinRedZoneId)) && (
         <div
           className="absolute inset-x-0 z-30 flex justify-center"
           style={{ bottom: "calc(var(--player-bar-height, 48px) + 8px)" }}
@@ -1635,6 +1644,8 @@ export default forwardRef(function VideoPlayer(
             exoFallbackZoneId={invideoExoFallbackZoneId}
             juicyBannerZoneId={invideoJuicyBannerZoneId}
             exoBannerZoneId={invideoExoBannerZoneId}
+            twinRedInvideoZoneId={invideoTwinRedZoneId}
+            twinRedEnabled={invideoTwinRedEnabled}
             exoInsClass={invideoExoInsClass}
             onDismiss={() => setInvideoVisible(false)}
           />

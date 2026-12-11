@@ -9,7 +9,8 @@ import { juicyFillRoot } from "@/lib/juicy-ads";
 
 export type AdWaterfallStep =
   | { kind: "juicy"; zoneId: string; width: number; height: number }
-  | { kind: "exo"; zoneId: string; width?: number; height?: number; insClass?: string | null };
+  | { kind: "exo"; zoneId: string; width?: number; height?: number; insClass?: string | null }
+  | { kind: "twinred"; zoneId: string; width: number; height: number };
 
 type State = "loading" | "filled" | "hidden";
 

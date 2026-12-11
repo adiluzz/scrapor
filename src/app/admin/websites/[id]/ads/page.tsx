@@ -49,10 +49,14 @@ export default async function WebsiteAdsPage({ params }: { params: Promise<{ id:
           juicyAdsZoneNative: site.juicyAdsZoneNative,
           juicyAdsZoneVidfloat: site.juicyAdsZoneVidfloat,
           juicyAdsZoneInvideo: site.juicyAdsZoneInvideo,
+          twinRedZoneBanner: site.twinRedZoneBanner,
+          twinRedZoneMid: site.twinRedZoneMid,
+          twinRedZoneInvideo: site.twinRedZoneInvideo,
           stripchatWidgetId: site.stripchatWidgetId,
           stripchatAffiliateUrl: site.stripchatAffiliateUrl,
           adsPopunderEnabled: site.adsPopunderEnabled,
           adsJuicyEnabled: site.adsJuicyEnabled,
+          adsTwinRedEnabled: site.adsTwinRedEnabled,
           adsCamWidgetEnabled: site.adsCamWidgetEnabled,
         }}
       />

@@ -91,10 +91,17 @@ model Site {
   juicyAdsZoneVidfloat    String?
   /// Juicy zone rendered as the dismissible in-video overlay banner inside the player.
   juicyAdsZoneInvideo     String?
+  /// TwinRed 300×250 banner zone id (under-player / home backup after Exo±Juicy).
+  twinRedZoneBanner       String?
+  /// TwinRed 300×250 mid-feed / second-sidebar backup (falls back to banner zone).
+  twinRedZoneMid          String?
+  /// TwinRed 300×100 (or banner) zone for in-video overlay backup.
+  twinRedZoneInvideo      String?
   stripchatWidgetId       String?
   stripchatAffiliateUrl   String?
   adsPopunderEnabled      Boolean  @default(true)
   adsJuicyEnabled         Boolean  @default(true)
+  adsTwinRedEnabled       Boolean  @default(false)
   adsCamWidgetEnabled     Boolean  @default(true)
 
   createdAt    DateTime             @default(now())

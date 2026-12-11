@@ -1,6 +1,6 @@
 const claimed = new Set<string>();
 
-export function adZoneKey(kind: "juicy" | "exo", zoneId: string): string {
+export function adZoneKey(kind: "juicy" | "exo" | "twinred", zoneId: string): string {
   return `${kind}:${zoneId}`;
 }
 

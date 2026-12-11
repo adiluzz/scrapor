@@ -15,12 +15,16 @@ export default function FloatingCornerAd({
   enabled = true,
   exoFallbackZoneId,
   juicyBannerZoneId,
+  twinRedZoneId,
+  twinRedEnabled = false,
   exoInsClass = EXO_INS_CLASS,
 }: {
   zoneId?: string | null;
   enabled?: boolean;
   exoFallbackZoneId?: string | null;
   juicyBannerZoneId?: string | null;
+  twinRedZoneId?: string | null;
+  twinRedEnabled?: boolean;
   exoInsClass?: string | null;
 }) {
   const [dismissed, setDismissed] = useState(false);
@@ -38,6 +42,8 @@ export default function FloatingCornerAd({
     juicyZoneId: zoneId,
     exoFallbackZoneId,
     juicyBannerZoneId,
+    twinRedZoneId,
+    twinRedEnabled,
     exoInsClass,
   });
 

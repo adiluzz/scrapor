@@ -14,6 +14,7 @@
 #        NORDVPN_SERVER_COUNTRIES=Netherlands,Germany,France   # avoid US (age-verification)
 #        SCRAPE_HTTP_PROXY=http://gluetun:8888
 #        SCRAPE_SOCKS_PROXY=socks5://gluetun:1080
+#        GLUETUN_API_KEY=...   # control API for auto VPN rotate on geo-block
 #        COMPOSE_FILE=docker-compose.yml:docker-compose.vpn.yml
 #   3. Recreate:
 #        docker compose up -d gluetun worker
@@ -22,7 +23,7 @@
 #        unset SCRAPE_HTTP_PROXY / SCRAPE_SOCKS_PROXY and `docker compose up -d worker`
 #        without this overlay — or keep gluetun running unused.
 #
-# Gluetun control API is on http://127.0.0.1:8000 (optional debugging).
+# Gluetun control API is on http://127.0.0.1:8000 (host) / http://gluetun:8000 (worker).
 
 services:
   gluetun:
@@ -42,6 +43,9 @@ services:
       HTTPPROXY: "on"
       # SOCKS5 for ffmpeg HLS to xhcdn (SCRAPE_SOCKS_PROXY=socks5://gluetun:1080).
       SOCKS5_ENABLED: "on"
+      # Control API (worker auto-rotates VPN on HTTP 451 geo-blocks).
+      # Set in .env as JSON, e.g. {"auth":"apikey","apikey":"<same as GLUETUN_API_KEY>"}.
+      HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE: ${HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE:?Set HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE in .env}
       # Allow postgres/redis/S3 on Docker-internal subnets without forcing VPN.
       FIREWALL_OUTBOUND_SUBNETS: ${DOCKER_INTERNAL_SUBNETS:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
       TZ: UTC
@@ -63,6 +67,11 @@ services:
     environment:
       SCRAPE_HTTP_PROXY: ${SCRAPE_HTTP_PROXY:-http://gluetun:8888}
       SCRAPE_SOCKS_PROXY: ${SCRAPE_SOCKS_PROXY:-socks5://gluetun:1080}
+      GLUETUN_CONTROL_URL: ${GLUETUN_CONTROL_URL:-http://gluetun:8000}
+      GLUETUN_API_KEY: ${GLUETUN_API_KEY:?Set GLUETUN_API_KEY in .env}
+      SCRAPE_VPN_ROTATE_ENABLED: ${SCRAPE_VPN_ROTATE_ENABLED:-true}
+      SCRAPE_VPN_ROTATE_MAX_PER_RUN: ${SCRAPE_VPN_ROTATE_MAX_PER_RUN:-5}
+      SCRAPE_VPN_ROTATE_COOLDOWN_SEC: ${SCRAPE_VPN_ROTATE_COOLDOWN_SEC:-90}
       # Keep DB/Redis/S3/local off the HTTP proxy. paradisehill.cc: VPN exits get 503.
       # xhcdn stays off NO_PROXY so media uses SOCKS5 (not direct EC2).
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,postgres,redis,gluetun,s3.amazonaws.com,.amazonaws.com,paradisehill.cc,.paradisehill.cc}

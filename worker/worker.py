@@ -46,6 +46,7 @@ import db  # noqa: E402
 import storage  # noqa: E402
 import media  # noqa: E402
 import tpdb  # noqa: E402
+import gluetun_vpn  # noqa: E402
 from site_searchers import SEARCHERS  # noqa: E402
 from scrape_search import (  # noqa: E402
     apply_download_urls,
@@ -556,10 +557,40 @@ def _refresh_video_download_urls(video: dict, source_site: str, attempt: int) ->
     )
 
 
+def _fail_reason_for_download(reason: str, extra: dict) -> str:
+    """Normalize geo-block failures to a clear admin-facing reason."""
+    if gluetun_vpn.is_geo_blocked(reason, extra.get("stderr")):
+        return gluetun_vpn.geo_block_fail_reason()
+    return reason
+
+
+def _maybe_rotate_after_geo_block(video, dest_dir, source_site, run, reason, extra) -> bool:
+    """
+    On HTTP 451 / geo-block, ask Gluetun to reconnect. Returns True if the
+    caller should retry the download once on the (possibly) new exit.
+    """
+    if not gluetun_vpn.is_geo_blocked(reason, extra.get("stderr")):
+        return False
+    run_id = run.get("id") if isinstance(run, dict) else None
+    _event(
+        "warning",
+        "download_geo_blocked",
+        reason=str(reason)[:300],
+        method=extra.get("method"),
+        **_video_ctx(video, run, source_site),
+    )
+    rotated = gluetun_vpn.request_rotate(run_id=run_id)
+    if not rotated:
+        return False
+    _clean_download_artifacts(dest_dir)
+    return True
+
+
 def _download_with_retries(video, dest_dir, source_site, run) -> tuple[bool, str, dict]:
     """Download with fresh source URLs on each attempt; yt-dlp after fast-path retries."""
     last_reason = "unknown"
     last_extra: dict = {}
+    geo_rotate_retried = False
 
     for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
         if attempt > 1:
@@ -573,14 +604,25 @@ def _download_with_retries(video, dest_dir, source_site, run) -> tuple[bool, str
                 extra = {**extra, "attempt": attempt}
             return True, reason, extra
 
-        last_reason = reason
+        # One post-rotate retry for this attempt (process-wide lock/cooldown/cap).
+        if not geo_rotate_retried and _maybe_rotate_after_geo_block(
+            video, dest_dir, source_site, run, reason, extra
+        ):
+            geo_rotate_retried = True
+            _refresh_video_download_urls(video, source_site, attempt)
+            ok, reason, extra = _download(video, dest_dir, force_ytdlp=False)
+            if ok:
+                return True, reason, {**extra, "attempt": attempt, "vpnRotated": True}
+            extra = {**extra, "vpnRotated": True}
+
+        last_reason = _fail_reason_for_download(reason, extra)
         last_extra = {**extra, "attempt": attempt}
         _event(
             "warning",
             "download_attempt_failed",
             attempt=attempt,
             maxAttempts=DOWNLOAD_ATTEMPTS,
-            reason=str(reason)[:300],
+            reason=str(last_reason)[:300],
             method=extra.get("method"),
             exitCode=extra.get("exitCode"),
             stderr=str(extra.get("stderr") or "")[:400] or None,
@@ -603,7 +645,22 @@ def _download_with_retries(video, dest_dir, source_site, run) -> tuple[bool, str
     if ok:
         return True, reason, {**extra, "attempt": DOWNLOAD_ATTEMPTS + 1, "fallback": "yt-dlp"}
 
-    return False, reason, {**extra, "attempts": DOWNLOAD_ATTEMPTS + 1, "fallback": "yt-dlp"}
+    if not geo_rotate_retried and _maybe_rotate_after_geo_block(
+        video, dest_dir, source_site, run, reason, extra
+    ):
+        _refresh_video_download_urls(video, source_site, DOWNLOAD_ATTEMPTS + 1)
+        ok, reason, extra = _download(video, dest_dir, force_ytdlp=True)
+        if ok:
+            return True, reason, {
+                **extra,
+                "attempt": DOWNLOAD_ATTEMPTS + 1,
+                "fallback": "yt-dlp",
+                "vpnRotated": True,
+            }
+        extra = {**extra, "vpnRotated": True}
+
+    fail_reason = _fail_reason_for_download(reason, extra)
+    return False, fail_reason, {**extra, "attempts": DOWNLOAD_ATTEMPTS + 1, "fallback": "yt-dlp"}
 
 
 # ── Downloaders ───────────────────────────────────────────────────────
@@ -2222,6 +2279,7 @@ def process_run(conn, run_id: str):
     selected_raw = run.get("selectedCandidates")
     selected = json.loads(selected_raw) if selected_raw else None
     cap = max_per_site if max_per_site else "all"
+    gluetun_vpn.reset_run_rotation_budget()
     _event("info", "run_start", runId=run_id, query=run["query"], sources=sources,
            perSite=cap, concurrency=DOWNLOAD_CONCURRENCY, minDurationSec=min_dur,
            interactive=bool(selected))

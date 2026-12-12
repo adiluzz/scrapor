@@ -22,7 +22,7 @@ VPN_ROTATE_ENABLED = os.environ.get("SCRAPE_VPN_ROTATE_ENABLED", "true").lower()
 )
 VPN_ROTATE_MAX_PER_RUN = max(0, int(os.environ.get("SCRAPE_VPN_ROTATE_MAX_PER_RUN", "5")))
 VPN_ROTATE_COOLDOWN_SEC = float(os.environ.get("SCRAPE_VPN_ROTATE_COOLDOWN_SEC", "90"))
-VPN_ROTATE_TIMEOUT_SEC = float(os.environ.get("SCRAPE_VPN_ROTATE_TIMEOUT_SEC", "90"))
+VPN_ROTATE_TIMEOUT_SEC = float(os.environ.get("SCRAPE_VPN_ROTATE_TIMEOUT_SEC", "120"))
 
 _rotate_lock = threading.Lock()
 _rotate_count = 0
@@ -100,23 +100,38 @@ def _set_vpn_status(status: str) -> None:
     _control_request("PUT", "/v1/vpn/status", body={"status": status}, timeout=60)
 
 
-def _wait_vpn_running(timeout_sec: float) -> bool:
-    deadline = time.monotonic() + timeout_sec
-    while time.monotonic() < deadline:
-        if get_vpn_status() == "running":
-            return True
-        time.sleep(2)
-    return False
+def _wait_healthy_ip(old_ip: str | None, timeout_sec: float, require_change: bool) -> str | None:
+    """
+    Poll until VPN status is running AND public IP is known.
 
-
-def _wait_ip_changed(old_ip: str | None, timeout_sec: float) -> str | None:
+    OpenVPN may briefly report running before the tunnel is usable, or crash
+    mid-handshake — keep polling through crashed/retry cycles within timeout.
+    """
     deadline = time.monotonic() + timeout_sec
+    last_status = None
     while time.monotonic() < deadline:
-        new_ip = get_public_ip()
-        if new_ip and (not old_ip or new_ip != old_ip):
-            return new_ip
+        status = get_vpn_status()
+        last_status = status
+        if status == "running":
+            new_ip = get_public_ip()
+            if new_ip and (not require_change or not old_ip or new_ip != old_ip):
+                return new_ip
         time.sleep(2)
-    return get_public_ip()
+    # Final attempt even if status flapped.
+    new_ip = get_public_ip()
+    if new_ip and (not require_change or not old_ip or new_ip != old_ip):
+        return new_ip
+    log.warning(
+        _j(
+            {
+                "event": "vpn_rotate_wait_timeout",
+                "lastStatus": last_status,
+                "oldIp": old_ip,
+                "requireChange": require_change,
+            }
+        )
+    )
+    return new_ip if new_ip and not require_change else None
 
 
 def rotate_vpn() -> tuple[bool, str | None, str | None]:
@@ -131,16 +146,18 @@ def rotate_vpn() -> tuple[bool, str | None, str | None]:
         _set_vpn_status("stopped")
         time.sleep(2)
         _set_vpn_status("running")
-        if not _wait_vpn_running(VPN_ROTATE_TIMEOUT_SEC):
-            log.warning(_j({"event": "vpn_rotate_failed", "reason": "vpn not running after start", "oldIp": old_ip}))
-            return False, old_ip, None
-        new_ip = _wait_ip_changed(old_ip, VPN_ROTATE_TIMEOUT_SEC)
-        ok = bool(new_ip) and (not old_ip or new_ip != old_ip)
+        # Prefer a changed exit IP; fall back to any healthy IP so downloads can continue.
+        new_ip = _wait_healthy_ip(old_ip, VPN_ROTATE_TIMEOUT_SEC, require_change=True)
+        if not new_ip:
+            new_ip = _wait_healthy_ip(old_ip, max(30.0, VPN_ROTATE_TIMEOUT_SEC / 2), require_change=False)
+        ok = bool(new_ip)
+        changed = bool(new_ip and old_ip and new_ip != old_ip)
         log.info(
             _j(
                 {
                     "event": "vpn_rotate_done",
                     "ok": ok,
+                    "ipChanged": changed,
                     "oldIp": old_ip,
                     "newIp": new_ip,
                 }

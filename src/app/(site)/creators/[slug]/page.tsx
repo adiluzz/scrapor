@@ -8,7 +8,14 @@ import Filters from "@/components/site/Filters";
 import Pagination from "@/components/site/Pagination";
 import InPageSearch from "@/components/site/InPageSearch";
 import JsonLd from "@/components/site/JsonLd";
-import { buildOpenGraph, getSiteBaseUrl, keywordsMeta, creatorPageDescription, creatorPageTitle } from "@/lib/seo";
+import {
+  buildOpenGraph,
+  creatorPageDescription,
+  creatorPageTitle,
+  getSiteBaseUrl,
+  keywordsMeta,
+  pageTitleMeta,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -29,7 +36,7 @@ export async function generateMetadata({
   const title = creatorPageTitle(c.displayName, site);
   const description = creatorPageDescription(c.displayName, site, c.bio);
   return {
-    title,
+    title: pageTitleMeta(title, site.name),
     description,
     keywords: keywordsMeta(site, [c.displayName, `${c.displayName} videos`]),
     alternates: { canonical: `/creators/${c.slug}` },

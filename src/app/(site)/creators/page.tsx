@@ -7,6 +7,7 @@ import {
   creatorsIndexDescription,
   creatorsIndexTitle,
   keywordsMeta,
+  pageTitleMeta,
 } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = creatorsIndexTitle(site);
   const description = creatorsIndexDescription(site);
   return {
-    title,
+    title: pageTitleMeta(title, site.name),
     description,
     keywords: keywordsMeta(site, ["creators"]),
     alternates: { canonical: "/creators" },

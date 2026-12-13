@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(ROOT, "worker"))
 
 import site_searchers as ss  # noqa: E402
 import scrape_search  # noqa: E402
-from seo_text import clean_description  # noqa: E402
+from seo_text import clean_description, clean_title  # noqa: E402
 
 try:
     import db  # noqa: E402
@@ -217,6 +217,12 @@ class PissHamsterSearchTests(unittest.TestCase):
     def test_description_strips_site_name(self):
         cleaned = clean_description("Watch this clip free on pisshamster.com tonight.")
         self.assertNotIn("pisshamster", (cleaned or "").lower())
+
+    def test_title_strips_competitor_names(self):
+        cleaned = clean_title("XVideosRED Tori Brooks POV on pornhub.com")
+        self.assertNotIn("xvideos", cleaned.lower())
+        self.assertNotIn("pornhub", cleaned.lower())
+        self.assertIn("Tori Brooks", cleaned)
 
     @unittest.skipIf(db is None, "psycopg is not installed")
     def test_canonical_key(self):

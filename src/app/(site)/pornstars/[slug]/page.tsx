@@ -23,6 +23,7 @@ import {
   getSiteBaseUrl,
   itemListJsonLd,
   keywordsMeta,
+  pageTitleMeta,
   pornstarPageDescription,
   pornstarPageTitle,
 } from "@/lib/seo";
@@ -54,7 +55,7 @@ export async function generateMetadata({
   const description = pornstarPageDescription(star.name, site, star.bio);
   const image = pornstarImageUrl(star);
   return {
-    title,
+    title: pageTitleMeta(title, site.name),
     description,
     keywords: keywordsMeta(site, [star.name, `${star.name} videos`]),
     alternates: { canonical: `/pornstars/${star.slug}` },

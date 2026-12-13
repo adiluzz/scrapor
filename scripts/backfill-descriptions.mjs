@@ -3,8 +3,13 @@
  * One-time SEO backfill over all videos:
  *  1. Clean descriptions that leak scrape-source names/URLs (pornone,
  *     paradisehill, "watch free on…", …) — mirrors worker/seo_text.py.
- *  2. Generate a description for videos that have none, templated from
+ *  2. Rewrite descriptions that leak the storage-site brand "Sharlila"
+ *     when the video publishes on a different tube (Pisster / FBB Tube).
+ *  3. Generate a description for videos that have none, templated from
  *     title + tags + pornstars + duration with per-video seeded variation.
+ *
+ * Brand for templates comes from VideoSite publish membership (TUBE first),
+ * not Video.site storage/origin (which is often a Sharlila seed).
  *
  * Usage:
  *   node scripts/backfill-descriptions.mjs           # dry run (prints what would change)
@@ -19,16 +24,20 @@ const APPLY = process.argv.includes("--apply");
 const SOURCE_PATTERNS = [
   "(?:en\\.)?paradisehill\\.cc",
   "paradise\\s*hill",
-  "pornone(?:\\.com)?",
-  "eporner(?:\\.com)?",
-  "xhamster(?:\\.com|\\.desi)?",
-  "xnxx(?:\\.com)?",
-  "abxxx(?:\\.com)?",
-  "redtube(?:\\.com)?",
-  "spankbang(?:\\.com)?",
-  "youporn(?:\\.com)?",
-  "hqporner(?:\\.com)?",
-  "pornhub(?:\\.com)?",
+  "pornone(?:[\\s.]*com)?",
+  "eporner(?:[\\s.]*com)?",
+  "xhamster(?:[\\s.]*(?:com|desi))?",
+  "xnxx(?:[\\s.]*com)?",
+  "abxxx(?:[\\s.]*com)?",
+  "xozilla(?:[\\s.]*(?:xxx|com))?",
+  "pisshamster(?:[\\s.]*com)?",
+  "redtube(?:[\\s.]*com)?",
+  "spankbang(?:[\\s.]*com)?",
+  "youporn(?:[\\s.]*com)?",
+  "hqporner(?:[\\s.]*com)?",
+  "pornhub(?:[\\s.]*com)?",
+  "xvideos(?:red)?(?:[\\s.]*com)?",
+  "tube8(?:[\\s.]*com)?",
 ];
 const SOURCES = SOURCE_PATTERNS.join("|");
 
@@ -43,6 +52,7 @@ const BOILERPLATE_RES = [
 const SOURCE_RE = new RegExp(`(?:${SOURCES})`, "gi");
 const URL_RE = /https?:\/\/\S+|www\.\S+/gi;
 const LEAK_TEST = new RegExp(`(?:${SOURCES})|https?:\\/\\/|www\\.`, "i");
+const SHARLILA_RE = /\bsharlila\b/i;
 // Cleaned residue that isn't worth keeping (promo begging, generic stubs).
 const JUNK_TEST = /onlyfans|ko-?fi|paypal|buy me (?:a )?coffee|telegram|discord/i;
 const MIN_CLEANED_LEN = 60;
@@ -69,6 +79,17 @@ function formatDuration(sec) {
   if (!sec) return "";
   const m = Math.round(sec / 60);
   return m >= 1 ? `${m} minute` : "";
+}
+
+/** Prefer publish TUBE brand (pisster/fbbtube) over storage/origin site name. */
+function resolvePublishBrand(video) {
+  const pubs = (video.sites || []).map((vs) => vs.site).filter(Boolean);
+  const tubes = pubs.filter((s) => s.kind === "TUBE");
+  const prefer = tubes.find((s) => /pisster|fbbtube/i.test(s.domain || s.name || ""));
+  if (prefer?.name) return prefer.name;
+  if (tubes[0]?.name) return tubes[0].name;
+  if (pubs[0]?.name) return pubs[0].name;
+  return video.site?.name || "Pisster";
 }
 
 /** Seeded per-video template so generated descriptions aren't identical. */
@@ -98,6 +119,7 @@ async function main() {
       description: true,
       durationSec: true,
       site: { select: { name: true } },
+      sites: { include: { site: { select: { name: true, kind: true, domain: true } } } },
       tags: { include: { tag: { select: { name: true } } } },
       pornstars: { include: { pornstar: { select: { name: true } } } },
     },
@@ -105,24 +127,43 @@ async function main() {
 
   let cleaned = 0;
   let generated = 0;
+  let sharlilaFixed = 0;
+  let samples = 0;
   for (const v of videos) {
+    const brand = resolvePublishBrand(v);
+    const brandIsSharlila = /\bsharlila\b/i.test(brand);
+    const hasSharlilaLeak =
+      Boolean(v.description) && SHARLILA_RE.test(v.description) && !brandIsSharlila;
+    const hasSourceLeak = Boolean(v.description) && LEAK_TEST.test(v.description);
+
     let next = null;
-    if (v.description && LEAK_TEST.test(v.description)) {
-      next = cleanDescription(v.description);
-      // Cleaning often leaves a useless stub ("Enjoy watching!") — regenerate.
-      if (!next || next.length < MIN_CLEANED_LEN || JUNK_TEST.test(next)) {
-        next = generateDescription(v, v.site.name);
+    let kind = null;
+
+    if (hasSourceLeak || hasSharlilaLeak) {
+      next = hasSourceLeak ? cleanDescription(v.description) : v.description;
+      // Strip leftover Sharlila after source clean, or when that's the only leak.
+      if (next && SHARLILA_RE.test(next) && !brandIsSharlila) {
+        next = next.replace(SHARLILA_RE, brand);
+        next = next.replace(/\s{2,}/g, " ").trim();
       }
-      cleaned++;
+      if (!next || next.length < MIN_CLEANED_LEN || JUNK_TEST.test(next) || (SHARLILA_RE.test(next) && !brandIsSharlila)) {
+        next = generateDescription(v, brand);
+      }
+      kind = hasSharlilaLeak ? "sharlila" : "leak";
+      if (hasSharlilaLeak) sharlilaFixed++;
+      else cleaned++;
     } else if (!v.description || !v.description.trim()) {
-      next = generateDescription(v, v.site.name);
+      next = generateDescription(v, brand);
+      kind = "empty";
       generated++;
     }
+
     if (next && next !== v.description) {
       if (APPLY) {
         await prisma.video.update({ where: { id: v.id }, data: { description: next } });
-      } else if (cleaned + generated <= 10) {
-        console.log(`--- ${v.id} (${v.title.slice(0, 60)})`);
+      } else if (samples < 12) {
+        samples++;
+        console.log(`--- ${v.id} [${kind}] brand=${brand} (${v.title.slice(0, 50)})`);
         console.log(`  old: ${(v.description || "").slice(0, 140)}`);
         console.log(`  new: ${next.slice(0, 140)}`);
       }
@@ -130,7 +171,7 @@ async function main() {
   }
 
   console.log(
-    `${APPLY ? "Updated" : "[dry-run] Would update"} ${cleaned} leaking + ${generated} empty descriptions (of ${videos.length} videos).`
+    `${APPLY ? "Updated" : "[dry-run] Would update"} ${cleaned} source-leaking + ${sharlilaFixed} Sharlila + ${generated} empty descriptions (of ${videos.length} videos).`
   );
 }
 

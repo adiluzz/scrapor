@@ -8,6 +8,7 @@ import {
   getSiteBaseUrl,
   itemListJsonLd,
   keywordsMeta,
+  pageTitleMeta,
   tagPageDescription,
   tagPageTitle,
 } from "@/lib/seo";
@@ -32,7 +33,7 @@ export async function generateMetadata({
   const title = tagPageTitle(tag.name, site);
   const description = tagPageDescription(tag.name, site, tag.description);
   return {
-    title,
+    title: pageTitleMeta(title, site.name),
     description,
     keywords: keywordsMeta(site, [tag.name, `${tag.name} porn`, `${tag.name} videos`]),
     alternates: { canonical: `/tags/${tag.slug}` },

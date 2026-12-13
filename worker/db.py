@@ -8,7 +8,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl
 
 import psycopg
 
-from seo_text import clean_description, parse_upload_date
+from seo_text import clean_description, clean_title, parse_upload_date
 
 
 def _cuid() -> str:
@@ -226,13 +226,14 @@ def create_video(conn, *, site_id, source_url, title, description, duration_sec,
     Returns (video_id, slug, new_pornstar_ids).
     """
     vid = _cuid()
+    # Never store titles/descriptions that leak source-site names/URLs.
+    title = clean_title(title)[:400]
     slug = _unique_slug(conn, site_id, title)
     dedupe_key = canonical_key(source_url) or None
     publish_ids = list(dict.fromkeys(
         sid for sid in (target_site_ids or [site_id]) if sid
     )) or [site_id]
     new_pornstar_ids: list[str] = []
-    # Never store descriptions that leak source-site names/URLs.
     description = clean_description(description)
     upload_date = parse_upload_date(source_upload_date)
     with conn.cursor() as cur:
@@ -243,7 +244,7 @@ def create_video(conn, *, site_id, source_url, title, description, duration_sec,
             '"s3VideoKey","s3ThumbKey","s3PreviewKey","s3StoryboardKey","s3StoryboardVttKey",'
             '"scrapeRunId","viewCount","isDeleted","createdAt","updatedAt") '
             'VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,0,false,now(),now())',
-            (vid, slug, site_id, title[:400], source_url, dedupe_key, source_site, description or None,
+            (vid, slug, site_id, title, source_url, dedupe_key, source_site, description or None,
              duration_sec, upload_date, s3_video_key, s3_thumb_key, s3_preview_key,
              s3_storyboard_key, s3_storyboard_vtt_key, scrape_run_id),
         )

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { EXO_INS_CLASS } from "@/lib/exo-click";
+import { useFitAdSlot } from "@/lib/fit-ad-slot";
 import { buildInVideoAdSteps } from "@/lib/ad-waterfall-steps";
 import { renderWaterfallIns } from "@/lib/render-waterfall-ins";
 import { useAdWaterfall } from "@/lib/use-ad-waterfall";
@@ -55,13 +56,17 @@ export default function InVideoAd({
     if (hidden) onDismiss();
   }, [hidden, onDismiss]);
 
+  const slotRef = useRef<HTMLDivElement>(null);
+  const stepKey = `${stepIndex}-${step?.kind}-${step?.zoneId}`;
+  useFitAdSlot(slotRef, filled, stepKey);
+
   if (hidden || steps.length === 0) return null;
 
   return (
     <div
       className={
         filled
-          ? "relative rounded-md bg-black/60 p-1 backdrop-blur-sm"
+          ? "ad-slot-invideo is-filled relative w-fit max-w-full rounded-md bg-black/60 p-1 backdrop-blur-sm"
           : "pointer-events-none fixed -left-[9999px] top-0 opacity-0"
       }
       aria-hidden={!filled}
@@ -76,7 +81,7 @@ export default function InVideoAd({
           ✕
         </button>
       )}
-      <div className="ad-slot" key={`${stepIndex}-${step?.kind}-${step?.zoneId}`}>
+      <div ref={slotRef} className={`ad-slot${filled ? " is-filled" : ""}`} key={stepKey}>
         {renderWaterfallIns(step, insRef)}
       </div>
     </div>

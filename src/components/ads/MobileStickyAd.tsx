@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import HouseAdPlaceholder, { type AdBrand } from "@/components/ads/HouseAdPlaceholder";
 import { EXO_INS_CLASS } from "@/lib/exo-click";
+import { useFitAdSlot } from "@/lib/fit-ad-slot";
 import { buildBannerAdSteps } from "@/lib/ad-waterfall-steps";
 import { renderWaterfallIns } from "@/lib/render-waterfall-ins";
 import { useAdWaterfall } from "@/lib/use-ad-waterfall";
@@ -59,6 +60,10 @@ export default function MobileStickyAd({
     { timeoutMs: 6000, placement: "mobile_sticky" }
   );
 
+  const slotRef = useRef<HTMLDivElement>(null);
+  const stepKey = `${stepIndex}-${step?.kind}-${step?.zoneId}`;
+  useFitAdSlot(slotRef, filled && phone && !dismissed, stepKey);
+
   if (dismissed || !phone) return null;
   if (steps.length === 0 && !brand) return null;
   if (hidden && !brand) return null;
@@ -67,50 +72,53 @@ export default function MobileStickyAd({
 
   return (
     <div
-      className={`ad-slot-sticky fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 px-2 pt-4 backdrop-blur sm:hidden${
+      className={`ad-slot-sticky pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center sm:hidden${
         filled ? " is-filled" : ""
       }`}
       aria-hidden={!filled && !showHouse}
     >
-      {(filled || showHouse) && (
-        <button
-          type="button"
-          aria-label="Dismiss ad"
-          onClick={() => setDismissed(true)}
-          className="absolute right-1 top-0 z-10 px-2 text-xs text-zinc-500 hover:text-zinc-300"
-        >
-          ✕
-        </button>
-      )}
-      {/*
-        Exo mounts native/image creatives as siblings of <ins>, which still
-        reserves 50px after fill. Keep a 50px shell while probing; once filled,
-        let the slot size to the creative and collapse the spent <ins> via CSS.
-      */}
-      <div
-        className={`ad-slot relative mx-auto w-full max-w-[320px] rounded ${
-          filled ? "min-h-[50px] overflow-visible" : "h-[50px] overflow-hidden"
-        }`}
-      >
-        {showHouse && (
-          <div className="absolute inset-0 z-0">
-            <HouseAdPlaceholder brand={brand} variant="sticky" />
-          </div>
-        )}
-        {!hidden && steps.length > 0 && (
-          <div
-            className={
-              filled
-                ? "relative z-10 flex w-full items-center justify-center"
-                : "pointer-events-none absolute inset-0 z-10 flex items-center justify-center opacity-0"
-            }
-            aria-hidden={!filled}
+      <div className="ad-slot-sticky-bar pointer-events-auto relative border-t border-zinc-800 bg-zinc-950/95 backdrop-blur">
+        {(filled || showHouse) && (
+          <button
+            type="button"
+            aria-label="Dismiss ad"
+            onClick={() => setDismissed(true)}
+            className="absolute right-0.5 top-0.5 z-20 px-1.5 text-xs leading-none text-zinc-400 hover:text-zinc-200"
           >
-            <div key={`${stepIndex}-${step?.kind}-${step?.zoneId}`} className="flex w-full justify-center">
-              {renderWaterfallIns(step, insRef)}
-            </div>
-          </div>
+            ✕
+          </button>
         )}
+        {/*
+          Exo mounts the creative as a sibling of <ins> and leaves the tag at
+          the zone size. Probe in a 320×50 shell; once filled, hug the creative
+          and collapse the spent tag.
+        */}
+        <div
+          ref={slotRef}
+          className={`ad-slot relative rounded ${
+            filled ? "is-filled overflow-visible" : "h-[50px] overflow-hidden"
+          }`}
+        >
+          {showHouse && (
+            <div className="absolute inset-0 z-0">
+              <HouseAdPlaceholder brand={brand} variant="sticky" />
+            </div>
+          )}
+          {!hidden && steps.length > 0 && (
+            <div
+              className={
+                filled
+                  ? "relative z-10 flex w-fit items-center justify-center"
+                  : "pointer-events-none absolute inset-0 z-10 flex items-center justify-center opacity-0"
+              }
+              aria-hidden={!filled}
+            >
+              <div key={stepKey} className={filled ? "flex w-fit justify-center" : "flex w-full justify-center"}>
+                {renderWaterfallIns(step, insRef)}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

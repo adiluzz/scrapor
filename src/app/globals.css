@@ -727,31 +727,54 @@
   z-index: 100000 !important;
 }
 
-/* Bottom sticky banner — clear Android gesture/nav + iOS home indicator.
-   Background extends into the unsafe area; creative stays above it. */
+/* Bottom sticky banner. The bar hugs the creative (max 320px) and only the
+   safe-area padding sits under it — .ad-slot { width/max-width: 100% } would
+   otherwise stretch the unit to the viewport. */
 .ad-slot-sticky {
   width: 100%;
-  display: block;
-  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ad-slot-sticky-bar {
+  width: fit-content;
+  max-width: min(320px, calc(100vw - 1rem));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .ad-slot-sticky .ad-slot {
+  width: min(320px, calc(100vw - 1rem));
+  max-width: min(320px, calc(100vw - 1rem));
   min-height: 50px;
 }
 
-/* .ad-slot sets overflow-x:hidden which forces overflow-y:auto and clips
-   Exo sibling creatives by a few px — unlock both axes once filled. */
 .ad-slot-sticky.is-filled .ad-slot {
+  width: fit-content;
+  min-height: 0;
+  height: auto;
+  overflow: visible !important;
+}
+
+/* In-video overlay: shrink-wrap the chrome to the creative. */
+.ad-slot-invideo,
+.ad-slot-invideo .ad-slot {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.ad-slot-invideo.is-filled .ad-slot {
   overflow: visible !important;
 }
 
 /*
-  Exo often injects the real creative as a sibling of <ins>, then leaves the
-  processed <ins> at 50×320 empty. That doubles the shell and clips the ad in
-  half inside the sticky bar — collapse the spent tag once fill is confirmed.
+  Exo injects the real creative as a sibling of <ins>, then leaves the
+  processed <ins> at the zone size (320×50 sticky, 300×250 in-video). In a
+  column slot that empty box stacks under the ad and the banner paints about
+  twice as tall as the creative. Collapse the spent tag once fill is confirmed.
   Keep <ins> that still host an iframe/img/native root.
 */
-.ad-slot-sticky.is-filled .ad-slot ins[data-processed="true"]:not(:has(iframe)):not(:has(img)):not(:has(.exo-native-widget)):not(:has(.msg-native-widget)) {
+.ad-slot.is-filled ins[data-processed="true"]:not(:has(iframe)):not(:has(img)):not(:has(.exo-native-widget)):not(:has(.msg-native-widget)) {
   position: absolute !important;
   width: 0 !important;
   height: 0 !important;

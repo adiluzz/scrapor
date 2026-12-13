@@ -767,6 +767,13 @@
   overflow: visible !important;
 }
 
+/* Filled slots hug the creative. .ad-slot { width: 100% } would stretch them. */
+.ad-slot.is-filled {
+  width: fit-content;
+  max-width: 100%;
+  overflow: visible !important;
+}
+
 /*
   Exo injects the real creative as a sibling of <ins>, then leaves the
   processed <ins> at the zone size (320×50 sticky, 300×250 in-video). In a

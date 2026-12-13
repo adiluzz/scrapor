@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EXO_INS_CLASS } from "@/lib/exo-click";
+import { useFitAdSlot } from "@/lib/fit-ad-slot";
 import { buildCornerAdSteps } from "@/lib/ad-waterfall-steps";
 import { renderWaterfallIns } from "@/lib/render-waterfall-ins";
 import { useAdWaterfall } from "@/lib/use-ad-waterfall";
@@ -61,18 +62,22 @@ export default function FloatingCornerAd({
     { timeoutMs: 6000, placement: "corner" }
   );
 
+  const slotRef = useRef<HTMLDivElement>(null);
+  const stepKey = `${stepIndex}-${step?.kind}-${step?.zoneId}`;
+  useFitAdSlot(slotRef, filled && enabled && !dismissed && desktop, stepKey);
+
   if (!enabled || dismissed || hidden || steps.length === 0) return null;
 
   return (
     <div
       className={
         filled
-          ? "fixed bottom-4 right-4 z-40 hidden lg:block"
-          : "pointer-events-none fixed bottom-4 right-4 z-40 hidden opacity-0 lg:block"
+          ? "fixed bottom-4 right-4 z-40 hidden w-fit lg:block"
+          : "pointer-events-none fixed bottom-4 right-4 z-40 hidden w-fit opacity-0 lg:block"
       }
       aria-hidden={!filled}
     >
-      <div className="relative rounded-lg border border-zinc-800 bg-zinc-950/95 p-1 shadow-xl">
+      <div className="relative w-fit rounded-lg border border-zinc-800 bg-zinc-950/95 p-1 shadow-xl">
         {filled && (
           <button
             type="button"
@@ -83,7 +88,7 @@ export default function FloatingCornerAd({
             ✕
           </button>
         )}
-        <div className="ad-slot" key={`${stepIndex}-${step?.kind}-${step?.zoneId}`}>
+        <div ref={slotRef} className={`ad-slot${filled ? " is-filled" : ""}`} key={stepKey}>
           {renderWaterfallIns(step, insRef)}
         </div>
       </div>
